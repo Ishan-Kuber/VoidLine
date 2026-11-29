@@ -35,10 +35,8 @@ export interface ComputedStats {
   laserDamage: number
   laserSpeed: number
   physics: ShipPhysicsParams
+  weapon: ShipClassDef['weapon']
 }
-
-const DRAG = 0.5
-const TURN_SHARPNESS = 10
 
 export function statValue(def: ShipClassDef, levels: StatLevels, key: StatKey): number {
   return def.base[key] + def.perLevel[key] * levels[key]
@@ -46,7 +44,7 @@ export function statValue(def: ShipClassDef, levels: StatLevels, key: StatKey): 
 
 export function computeShipStats(def: ShipClassDef, levels: StatLevels): ComputedStats {
   const speed = statValue(def, levels, 'shipSpeed')
-  const forwardAccel = speed * 1.3
+  const forwardAccel = speed * def.motion.accel
   return {
     maxHull: def.hull,
     maxShield: statValue(def, levels, 'shieldCapacity'),
@@ -60,10 +58,11 @@ export function computeShipStats(def: ShipClassDef, levels: StatLevels): Compute
       forwardAccel,
       reverseAccel: forwardAccel * 0.75,
       strafeAccel: forwardAccel * 0.8,
-      drag: DRAG,
+      drag: def.motion.drag,
       maxTurnRate: statValue(def, levels, 'shipRotation'),
-      turnSharpness: TURN_SHARPNESS,
-      brakeAssist: 1.6,
+      turnSharpness: def.motion.turnSharpness,
+      brakeAssist: def.motion.brakeAssist,
     },
+    weapon: def.weapon,
   }
 }

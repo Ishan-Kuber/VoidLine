@@ -6,10 +6,12 @@ import type {
   JoinRequest,
   JoinResult,
   LobbyState,
+  EvolveResult,
   RespawnResult,
   Snapshot,
   UpgradeResult,
 } from './types.ts'
+import type { ShipClassId } from './ships.ts'
 import type { StatKey } from './stats.ts'
 
 /** Single source of truth for Socket.IO event names. */
@@ -25,6 +27,7 @@ export const EVT = {
   leave: 'lobby:leave',
   input: 'game:input',
   upgrade: 'ship:upgrade',
+  evolve: 'ship:evolve',
   respawn: 'game:respawn',
   ping: 'net:ping',
 } as const
@@ -42,6 +45,7 @@ export interface ClientToServerEvents {
   [EVT.leave]: () => void
   [EVT.input]: (cmd: InputCommand) => void
   [EVT.upgrade]: (stat: StatKey, ack: (res: UpgradeResult) => void) => void
+  [EVT.evolve]: (classId: ShipClassId, ack: (res: EvolveResult) => void) => void
   [EVT.respawn]: (ack: (res: RespawnResult) => void) => void
   [EVT.ping]: (clientTime: number, ack: (clientTime: number) => void) => void
 }

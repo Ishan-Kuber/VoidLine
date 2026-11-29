@@ -25,7 +25,16 @@ export function buildSnapshot(w: WorldState, viewer: ServerPlayer): Snapshot {
   const projectiles: Snapshot['projectiles'] = []
   for (const pr of w.projectiles) {
     if (near(pr.x, pr.y)) {
-      projectiles.push({ id: pr.id, owner: pr.ownerId, x: pr.x, y: pr.y, vx: pr.vx, vy: pr.vy, angle: pr.angle })
+      projectiles.push({
+        id: pr.id,
+        owner: pr.ownerId,
+        classId: pr.classId,
+        x: pr.x,
+        y: pr.y,
+        vx: pr.vx,
+        vy: pr.vy,
+        angle: pr.angle,
+      })
     }
   }
 

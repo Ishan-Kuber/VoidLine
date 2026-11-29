@@ -62,6 +62,8 @@ export interface SelfSnapshot {
   tier: number
   classId: ShipClassId
   shipName: string
+  /** Two next-tier hulls when this ship is fully upgraded. Null otherwise. */
+  evolutionChoices: readonly ShipClassId[] | null
   alive: boolean
   invulnerable: boolean
   kills: number
@@ -84,12 +86,15 @@ export interface PlayerSnapshot {
   shield: number
   maxShield: number
   tier: number
+  classId: ShipClassId
   invulnerable: boolean
 }
 
 export interface ProjectileSnapshot {
   id: number
   owner: string
+  /** Hull that fired, so clients can draw that weapon. */
+  classId: ShipClassId
   x: number
   y: number
   vx: number
@@ -168,6 +173,10 @@ export type JoinResult = { ok: true; token: string; resumed: boolean } | { ok: f
 
 export type UpgradeResult =
   | { ok: true; stat: StatKey; level: number; cores: number }
+  | { ok: false; error: string }
+
+export type EvolveResult =
+  | { ok: true; classId: ShipClassId; tier: number; shipName: string }
   | { ok: false; error: string }
 
 export type RespawnResult = { ok: true } | { ok: false; error: string }

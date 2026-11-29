@@ -1,5 +1,8 @@
+import { currentEvolutionChoices } from '../../../shared/evolution.ts'
 import { checkUpgrade, computeShipStats } from '../../../shared/progression.ts'
-import type { UpgradeResult } from '../../../shared/types.ts'
+import { SHIP_CLASSES, isShipClassId } from '../../../shared/ships.ts'
+import { createBaseLevels } from '../../../shared/stats.ts'
+import type { EvolveResult, UpgradeResult } from '../../../shared/types.ts'
 import type { ServerPlayer } from '../entities.ts'
 import type { WorldState } from '../world.ts'
 
