@@ -30,6 +30,15 @@ body.playing canvas#game { cursor: none; }
 .btn-small { font: inherit; background: transparent; color: var(--dim); border: 1px solid var(--line); padding: 2px 8px; cursor: pointer; border-radius: 3px; }
 .btn-small:hover { color: var(--red); border-color: var(--red); }
 .hud-tr { position: absolute; right: 14px; top: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+
+.hud-rcs { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); pointer-events: none; }
+.rcs-button { display: flex; align-items: center; gap: 9px; padding: 7px 12px; background: rgba(5, 15, 30, .92); border: 1px solid rgba(77, 227, 255, .35); color: var(--dim); font: inherit; letter-spacing: 1px; cursor: pointer; border-radius: 4px; pointer-events: auto; transition: .15s ease; }
+.rcs-button:hover:not(:disabled) { border-color: var(--cyan); color: var(--text); }
+.rcs-button.active { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(77, 227, 255, .2); }
+.rcs-indicator { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px var(--red); }
+.rcs-button.active .rcs-indicator { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.rcs-shortcut { font-size: 10px; opacity: .65; border: 1px solid currentColor; padding: 2px 5px; border-radius: 3px; }
+.rcs-button:disabled { opacity: .4; cursor: not-allowed; }
 .hud-tr canvas { width: 148px; height: 148px; }
 .board { padding: 8px 10px; width: 190px; }
 .board-title { color: var(--dim); letter-spacing: 2px; font-size: 11px; margin-bottom: 4px; }

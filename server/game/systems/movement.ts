@@ -36,7 +36,7 @@ export function updatePlayerMovement(w: WorldState, dt: number): void {
     if (!applied) {
       p.idleTicks++
       if (p.idleTicks > IDLE_TICKS_BEFORE_NEUTRAL) {
-        p.lastInput = neutralInput(p.lastInput.aim, p.lastInput.seq)
+        p.lastInput = neutralInput(p.lastInput.aim, p.lastInput.seq, p.lastInput.rcs ?? false)
       }
       stepShip(p, p.lastInput, p.stats.physics, world, dt)
     }

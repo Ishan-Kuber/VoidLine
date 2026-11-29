@@ -12,12 +12,14 @@ export interface HudState {
   pose: { x: number; y: number; angle: number } | null
   world: WorldSize
   death: DeathInfo | null
+  rcsEnabled: boolean
 }
 
 export interface HudCallbacks {
   onUpgrade: (stat: StatKey) => void
   onRespawn: () => void
   onLeave: () => void
+  onToggleRcs: () => void
 }
 
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -41,6 +43,13 @@ export class Hud {
         <div class="stat-line"><span>SCORE</span><b id="h-score">0</b></div></div>
       <div class="hud-tc panel"><span id="h-players">PILOTS 0</span><span id="h-ping">— ms</span>
         <button class="btn-small interactive" id="h-leave">LEAVE</button></div>
+      <div class="hud-rcs">
+        <button id="h-rcs" class="rcs-button interactive" type="button" aria-pressed="false">
+          <span class="rcs-indicator"></span>
+          <span id="h-rcs-label">RCS: OFF</span>
+          <span class="rcs-shortcut">[ R ]</span>
+        </button>
+      </div>
       <div class="hud-tr">
         <canvas id="h-map" width="${MAP}" height="${MAP}" class="panel"></canvas>
         <div class="panel board"><div class="board-title">LEADERBOARD</div><div id="h-board"></div></div>
@@ -86,6 +95,7 @@ export class Hud {
     })
     this.q('#d-respawn').addEventListener('click', cb.onRespawn)
     this.q('#h-leave').addEventListener('click', cb.onLeave)
+    this.q<HTMLButtonElement>('#h-rcs').addEventListener('click', cb.onToggleRcs)
   }
 
   show(): void {
@@ -122,6 +132,11 @@ export class Hud {
   update(s: HudState): void {
     const me = s.self
     this.q('#h-conn').classList.toggle('hidden', s.connected)
+    const rcsButton = this.q<HTMLButtonElement>('#h-rcs')
+    rcsButton.classList.toggle('active', s.rcsEnabled)
+    rcsButton.setAttribute('aria-pressed', String(s.rcsEnabled))
+    rcsButton.disabled = !me?.alive
+    this.set('#h-rcs-label', s.rcsEnabled ? 'RCS: ON' : 'RCS: OFF')
     this.set('#h-players', `PILOTS ${s.lobby?.playerCount ?? 0}/${s.lobby?.capacity ?? 0}`)
     this.set('#h-ping', `${s.ping} ms`)
 
