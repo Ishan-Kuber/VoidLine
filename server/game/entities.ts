@@ -13,9 +13,19 @@ export interface Asteroid {
   id: number
   x: number
   y: number
+  vx: number
+  vy: number
   radius: number
+  /** Collision mass (see rockMass in shared/collision). */
+  mass: number
   hp: number
   maxHp: number
+  /** Core value of the original asteroid this piece came from (minis drop a share of it). */
+  coreValue: number
+  /** Split pieces. Minis can bounce, take damage and break, but never split again. */
+  isMini: boolean
+  /** Game time until which a shower-selected asteroid keeps shaking. */
+  shakeUntil: number
 }
 
 export interface Projectile {
@@ -77,6 +87,9 @@ export class ServerPlayer {
   invulnUntil = 0
   weaponCooldown = 0
   firing = false
+  emoteId: string | null = null
+  emoteUntil = 0
+  nextEmoteAt = 0
 
   // input handling
   inputQueue: InputCommand[] = []
@@ -122,6 +135,11 @@ export class ServerPlayer {
     return this.alive ? 'alive' : 'dead'
   }
 
+  /** The emote to show right now, if any. */
+  activeEmote(now: number): string | null {
+    return this.emoteId !== null && now < this.emoteUntil ? this.emoteId : null
+  }
+
   toLobby(): LobbyPlayer {
     return {
       id: this.id,
@@ -158,6 +176,7 @@ export class ServerPlayer {
       kills: this.kills,
       score: this.score,
       ack: this.ackSeq,
+      emote: this.activeEmote(now),
     }
   }
 
@@ -176,6 +195,7 @@ export class ServerPlayer {
       maxShield: this.stats.maxShield,
       tier: this.shipClass.tier,
       invulnerable: now < this.invulnUntil,
+      emote: this.activeEmote(now),
     }
   }
 }

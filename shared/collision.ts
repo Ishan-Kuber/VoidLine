@@ -1,20 +1,32 @@
 /**
  * Solid-body collisions shared by the server (authority) and the client
- * (prediction), so both resolve rock contacts identically.
+ * (prediction), so both resolve contacts identically.
  *
- * Rocks are static circles. Ships are circles with a mass. Mass decides how
- * hard a hit hurts: damage taken = impact x (opponent mass / own mass).
- * A heavy ship hitting a light one hurts it more and takes less back.
+ * Every body is a circle with a mass. Momentum is exchanged by mass, so a
+ * heavy body moves less and a light one moves more. Damage taken is
+ * impact x (opponent mass / own mass): heavier opponents hurt more, and
+ * heavier bodies take less.
  */
 
 import { wrap, wrapDelta, type WorldSize } from './math.ts'
-import type { ShipKinematics } from './physics.ts'
+
+/** Anything with a position and velocity. */
+export interface Kinematic {
+  x: number
+  y: number
+  vx: number
+  vy: number
+}
+
+/** A rock body: a circle with mass that can be pushed. */
+export interface RockBody extends Kinematic {
+  radius: number
+  mass: number
+}
 
 export const COLLISION = {
-  /** Bounciness of ship vs rock (0 = dead stop, 1 = perfectly elastic). */
-  rockRestitution: 0.4,
-  /** Bounciness of ship vs ship. */
-  shipRestitution: 0.5,
+  /** Bounciness of any contact (0 = dead stop, 1 = perfectly elastic). */
+  restitution: 0.5,
   /** Impact speeds (world units/s) at or below this are harmless bumps. */
   minImpact: 40,
   /** Damage per unit of impact speed above minImpact, at equal mass. */
@@ -34,52 +46,16 @@ export function impactDamage(impact: number, selfMass: number, otherMass: number
   return over * COLLISION.damagePerSpeed * (otherMass / selfMass)
 }
 
-export interface RockCircle {
-  x: number
-  y: number
-  radius: number
-}
-
 /**
- * Push a ship out of a static rock and bounce it off. Returns the impact speed
- * (0 when there is no contact).
+ * Resolve a contact between two circles: separate the pair (lighter body moves
+ * more) and exchange momentum by mass. Returns the closing speed, or 0 when
+ * there is no contact or the bodies are already separating.
  */
-export function collideShipRock(s: ShipKinematics, shipRadius: number, rock: RockCircle, world: WorldSize): number {
-  const dx = wrapDelta(rock.x, s.x, world.width)
-  const dy = wrapDelta(rock.y, s.y, world.height)
-  const min = shipRadius + rock.radius
-  const d2 = dx * dx + dy * dy
-  if (d2 >= min * min) return 0
-
-  const d = Math.sqrt(d2)
-  let nx = 1
-  let ny = 0
-  if (d > 1e-6) {
-    nx = dx / d
-    ny = dy / d
-  }
-  const push = min - d
-  s.x = wrap(s.x + nx * push, world.width)
-  s.y = wrap(s.y + ny * push, world.height)
-
-  const vn = s.vx * nx + s.vy * ny // outward speed along the contact normal
-  if (vn >= 0) return 0 // already separating
-  const k = 1 + COLLISION.rockRestitution
-  s.vx -= k * vn * nx
-  s.vy -= k * vn * ny
-  return -vn
-}
-
-/**
- * Resolve a ship-to-ship contact: separate the pair (lighter ship moves more)
- * and exchange momentum by mass. Returns the closing speed (0 when no contact
- * or already separating).
- */
-export function collideShips(
-  a: ShipKinematics,
+export function collideBodies(
+  a: Kinematic,
   radiusA: number,
   massA: number,
-  b: ShipKinematics,
+  b: Kinematic,
   radiusB: number,
   massB: number,
   world: WorldSize,
@@ -109,10 +85,21 @@ export function collideShips(
 
   const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
   if (closing <= 0) return 0
-  const j = ((1 + COLLISION.shipRestitution) * closing) / (1 / massA + 1 / massB)
+  const j = ((1 + COLLISION.restitution) * closing) / (1 / massA + 1 / massB)
   a.vx -= (j / massA) * nx
   a.vy -= (j / massA) * ny
   b.vx += (j / massB) * nx
   b.vy += (j / massB) * ny
   return closing
+}
+
+/** Ship vs rock: the ship bounces and the rock picks up momentum. Returns the closing speed. */
+export function collideShipRock(
+  s: Kinematic,
+  shipRadius: number,
+  shipMass: number,
+  rock: RockBody,
+  world: WorldSize,
+): number {
+  return collideBodies(s, shipRadius, shipMass, rock, rock.radius, rock.mass, world)
 }

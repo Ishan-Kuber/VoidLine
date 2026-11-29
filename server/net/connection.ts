@@ -1,6 +1,6 @@
 import { EVT } from '../../shared/protocol.ts'
 import type { GameRoom, TypedServer } from '../game/room.ts'
-import { parseInput, parseJoin } from './validation.ts'
+import { parseEmote, parseInput, parseJoin } from './validation.ts'
 
 /** Wire Socket.IO events to the room. All payloads are validated; nothing client-side is trusted. */
 export function attachConnectionHandlers(io: TypedServer, room: GameRoom): void {
@@ -47,6 +47,12 @@ export function attachConnectionHandlers(io: TypedServer, room: GameRoom): void 
       if (typeof ack !== 'function') return
       const id = socket.data.playerId
       ack(id ? room.respawn(id) : { ok: false, error: 'NOT_IN_GAME' })
+    })
+
+    socket.on(EVT.emote, (raw) => {
+      const id = socket.data.playerId
+      const emote = parseEmote(raw)
+      if (id && emote) room.emote(id, emote)
     })
 
     socket.on(EVT.ping, (t, ack) => {

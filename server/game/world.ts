@@ -1,4 +1,4 @@
-import type { FeedMessage, FxEvent, GameConfig } from '../../shared/types.ts'
+import type { EventSnapshot, FeedMessage, FxEvent, GameConfig } from '../../shared/types.ts'
 import type { Asteroid, Pickup, Projectile, ServerPlayer } from './entities.ts'
 
 /** Messages systems want delivered over the network; the room flushes them. */
@@ -23,6 +23,14 @@ export class WorldState {
   notices: Notice[] = []
   /** Simulation times at which destroyed asteroids should be replaced. */
   asteroidRespawns: number[] = []
+  /** Global asteroid event (quake or shower) in progress, if any. */
+  event: EventSnapshot | null = null
+  eventSeq = 0
+  quakeCount = 0
+  quakeArmed = true
+  nextQuakeAt = 0
+  /** Asteroid ids chosen for the current shower. */
+  showerSelection: number[] = []
   lobbyDirty = true
 
   private idCounter = 1

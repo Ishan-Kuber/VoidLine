@@ -132,6 +132,11 @@ export class NetworkClient {
     this.socket.emit(EVT.leave)
   }
 
+  /** Ask the server to show an emote above our ship (the server enforces the cooldown). */
+  sendEmote(emoteId: string): void {
+    if (this.socket.connected) this.socket.emit(EVT.emote, emoteId)
+  }
+
   /** Inputs are volatile: if we're offline they're dropped, never queued and replayed late. */
   sendInput(cmd: InputCommand): void {
     if (this.socket.connected) this.socket.volatile.emit(EVT.input, cmd)

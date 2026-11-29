@@ -1,3 +1,4 @@
+import { emoteIcon } from '../../shared/emotes.ts'
 import type {
   AsteroidSnapshot,
   PickupSnapshot,
@@ -18,6 +19,8 @@ export interface ShipView {
   shield: number
   maxShield: number
   invulnerable: boolean
+  /** Emote id shown above the ship, or null. */
+  emote?: string | null
 }
 
 export interface RenderFrame {
@@ -135,8 +138,10 @@ export class Renderer {
 
   private drawAsteroids(ctx: CanvasRenderingContext2D, cam: Camera, f: RenderFrame): void {
     for (const a of f.asteroids) {
-      const sx = cam.sx(a.x)
-      const sy = cam.sy(a.y)
+      // Shower-selected asteroids shake in place.
+      const shake = a.shaking ? Math.sin(f.time * 70 + a.id) * 2.5 * cam.zoom : 0
+      const sx = cam.sx(a.x) + shake
+      const sy = cam.sy(a.y) + shake * 0.6
       if (!cam.visible(sx, sy, a.radius * 1.3)) continue
       const img = this.assets.get(`asteroid${a.id % ASTEROID_VARIANTS}`)
       const d = a.radius * 2 * SPRITE_CONFIG.asteroidScale * cam.zoom
@@ -176,7 +181,7 @@ export class Renderer {
     x: number,
     y: number,
     angle: number,
-    v: ShipView & { name?: string; hull?: number; maxHull?: number },
+    v: ShipView & { name?: string; hull?: number; maxHull?: number; emote?: string | null },
     self: boolean,
     time: number,
   ): void {
@@ -210,6 +215,22 @@ export class Renderer {
       ctx.textAlign = 'center'
       ctx.fillStyle = '#ff9db0'
       ctx.fillText(v.name, sx, by - 5)
+    }
+    if (v.emote) {
+      const r = Math.max(11, 14 * cam.zoom)
+      const by = sy - size * 0.95
+      ctx.beginPath()
+      ctx.arc(sx, by, r, 0, Math.PI * 2)
+      ctx.fillStyle = 'rgba(8,12,24,0.85)'
+      ctx.fill()
+      ctx.strokeStyle = '#4de3ff'
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.font = `${Math.round(r * 1.1)}px sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(emoteIcon(v.emote), sx, by)
+      ctx.textBaseline = 'alphabetic'
     }
   }
 
