@@ -246,7 +246,7 @@ export class Hud {
 
       card.innerHTML = `
         <div class="evolve-card-top">
-          <span class="evolve-hotkey">[ ${idx === 0 ? 'E' : 'R'} ]</span>
+          <span class="evolve-hotkey">[ ${idx === 0 ? 'E' : 'F'} ]</span>
           <span class="evolve-tier-pill" style="background:${def.accent}22; color:${def.accent}; border-color:${def.accent}">TIER ${def.tier} · ${def.role.toUpperCase()}</span>
         </div>
         <div class="evolve-art-wrap"></div>

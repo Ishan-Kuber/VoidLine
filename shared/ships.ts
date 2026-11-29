@@ -5,6 +5,51 @@ import type { StatKey } from "./stats.ts";
  * special-case a class. Evolution offers are rolled from `upgradesTo` plus the
  * rest of the next tier (see shared/evolution.ts).
  */
+export const SHIP_CLASS_IDS = [
+  'drifter',
+  'ranger',
+  'scout',
+  'sentinel',
+  'vanguard',
+  'bulwark',
+  'swiftblade',
+  'guardian',
+  'striker',
+  'protector',
+  'zenith',
+  'phoenix',
+  'titan',
+  'nova',
+  'apex',
+] as const;
+
+export type ShipClassId = (typeof SHIP_CLASS_IDS)[number];
+
+export interface ShipMotion {
+  /** Forward acceleration = shipSpeed × accel. */
+  accel: number;
+  /** Exponential velocity damping per second. */
+  drag: number;
+  /** Proportional gain for mouse-facing (1/s). */
+  turnSharpness: number;
+  /** Thrust boost when burning against current velocity. */
+  brakeAssist: number;
+}
+
+export interface ShipWeapon {
+  /** Seconds between shots. Independent of projectile velocity. */
+  cooldown: number;
+  energyCost: number;
+  /** Seconds the bolt lives. */
+  lifetime: number;
+  /** Nose offset in world units. */
+  spawnOffset: number;
+  /** Bolt collision radius. */
+  boltRadius: number;
+  /** Sprite scale relative to the base laser. */
+  size: number;
+}
+
 export interface ShipClassDef {
   id: ShipClassId
   name: string
@@ -27,7 +72,6 @@ export interface ShipClassDef {
   perLevel: Record<StatKey, number>
   /** Thematic next-tier hulls. The server still draws the second card from the whole next tier. */
   upgradesTo: readonly ShipClassId[]
-}
 }
 
 const stats = (v: Record<StatKey, number>): Record<StatKey, number> => v
