@@ -1,55 +1,10 @@
-import type { StatKey } from './stats.ts'
+import type { StatKey } from "./stats.ts";
 
 /**
  * All 15 VoidLine hulls. Gameplay reads this registry — call sites should not
  * special-case a class. Evolution offers are rolled from `upgradesTo` plus the
  * rest of the next tier (see shared/evolution.ts).
  */
-export const SHIP_CLASS_IDS = [
-  'drifter',
-  'ranger',
-  'scout',
-  'sentinel',
-  'vanguard',
-  'bulwark',
-  'swiftblade',
-  'guardian',
-  'striker',
-  'protector',
-  'zenith',
-  'phoenix',
-  'titan',
-  'nova',
-  'apex',
-] as const
-
-export type ShipClassId = (typeof SHIP_CLASS_IDS)[number]
-
-export interface ShipMotion {
-  /** Forward acceleration = shipSpeed × accel. */
-  accel: number
-  /** Exponential velocity damping per second. */
-  drag: number
-  /** Proportional gain for mouse-facing (1/s). */
-  turnSharpness: number
-  /** Thrust boost when burning against current velocity. */
-  brakeAssist: number
-}
-
-export interface ShipWeapon {
-  /** Seconds between shots. Independent of projectile velocity. */
-  cooldown: number
-  energyCost: number
-  /** Seconds the bolt lives. */
-  lifetime: number
-  /** Nose offset in world units. */
-  spawnOffset: number
-  /** Bolt collision radius. */
-  boltRadius: number
-  /** Sprite scale relative to the base laser. */
-  size: number
-}
-
 export interface ShipClassDef {
   id: ShipClassId
   name: string
@@ -64,6 +19,8 @@ export interface ShipClassDef {
   engine: readonly [string, string]
   hull: number
   hitRadius: number
+  /** Mass for ship-to-ship and rock collisions. */
+  mass: number
   motion: ShipMotion
   weapon: ShipWeapon
   base: Record<StatKey, number>
@@ -71,13 +28,14 @@ export interface ShipClassDef {
   /** Thematic next-tier hulls. The server still draws the second card from the whole next tier. */
   upgradesTo: readonly ShipClassId[]
 }
+}
 
 const stats = (v: Record<StatKey, number>): Record<StatKey, number> => v
 
 export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
   drifter: {
-    id: 'drifter',
-    name: 'Drifter',
+    id: "drifter",
+    name: "Drifter",
     tier: 1,
     role: 'Starter',
     blurb: 'A balanced first hull. Even thrust, a steady laser, and enough shield to learn the belt.',
@@ -87,6 +45,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffb347', '#ff6a3d'],
     hull: 100,
     hitRadius: 28,
+    mass: 10,
     motion: { accel: 1.3, drag: 0.5, turnSharpness: 10, brakeAssist: 1.6 },
     weapon: { cooldown: 0.25, energyCost: 5, lifetime: 1.3, spawnOffset: 34, boltRadius: 5, size: 1 },
     base: stats({
@@ -123,6 +82,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffb347', '#e07a32'],
     hull: 118,
     hitRadius: 30,
+    mass: 11,
     motion: { accel: 1.25, drag: 0.55, turnSharpness: 9.5, brakeAssist: 1.55 },
     weapon: { cooldown: 0.23, energyCost: 6, lifetime: 1.25, spawnOffset: 38, boltRadius: 5.5, size: 1.05 },
     base: stats({
@@ -159,6 +119,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#d6ff4a', '#7dffc3'],
     hull: 72,
     hitRadius: 22,
+    mass: 6,
     motion: { accel: 2.05, drag: 0.95, turnSharpness: 14, brakeAssist: 2.1 },
     weapon: { cooldown: 0.14, energyCost: 3, lifetime: 0.95, spawnOffset: 30, boltRadius: 3.5, size: 0.72 },
     base: stats({
@@ -195,6 +156,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#7eb6ff', '#d5e4ff'],
     hull: 140,
     hitRadius: 33,
+    mass: 14,
     motion: { accel: 1.05, drag: 0.48, turnSharpness: 8.2, brakeAssist: 1.45 },
     weapon: { cooldown: 0.28, energyCost: 6, lifetime: 1.35, spawnOffset: 41, boltRadius: 5, size: 1.1 },
     base: stats({
@@ -231,6 +193,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ff7a3c', '#ff4d2e'],
     hull: 108,
     hitRadius: 30,
+    mass: 11,
     motion: { accel: 1.35, drag: 0.58, turnSharpness: 10, brakeAssist: 1.6 },
     weapon: { cooldown: 0.27, energyCost: 8, lifetime: 1.2, spawnOffset: 40, boltRadius: 6.5, size: 1.15 },
     base: stats({
@@ -267,6 +230,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ff9a4a', '#e6d3b0'],
     hull: 210,
     hitRadius: 44,
+    mass: 25,
     motion: { accel: 0.72, drag: 0.32, turnSharpness: 6.2, brakeAssist: 1.25 },
     weapon: { cooldown: 0.38, energyCost: 8, lifetime: 1.55, spawnOffset: 54, boltRadius: 7, size: 1.35 },
     base: stats({
@@ -303,6 +267,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ff8ae0', '#ffffff'],
     hull: 78,
     hitRadius: 23,
+    mass: 7,
     motion: { accel: 2.25, drag: 1.05, turnSharpness: 15, brakeAssist: 2.2 },
     weapon: { cooldown: 0.12, energyCost: 3, lifetime: 0.85, spawnOffset: 32, boltRadius: 3.2, size: 0.68 },
     base: stats({
@@ -339,6 +304,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffe08a', '#3dffc8'],
     hull: 190,
     hitRadius: 39,
+    mass: 19,
     motion: { accel: 0.85, drag: 0.38, turnSharpness: 7, brakeAssist: 1.3 },
     weapon: { cooldown: 0.3, energyCost: 7, lifetime: 1.4, spawnOffset: 48, boltRadius: 6, size: 1.25 },
     base: stats({
@@ -375,6 +341,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffd24a', '#ff3d00'],
     hull: 115,
     hitRadius: 30,
+    mass: 11,
     motion: { accel: 1.4, drag: 0.6, turnSharpness: 10.5, brakeAssist: 1.65 },
     weapon: { cooldown: 0.22, energyCost: 9, lifetime: 1.15, spawnOffset: 40, boltRadius: 6, size: 1.1 },
     base: stats({
@@ -411,6 +378,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#8fd4ff', '#e4eef6'],
     hull: 220,
     hitRadius: 41,
+    mass: 21,
     motion: { accel: 0.8, drag: 0.36, turnSharpness: 6.6, brakeAssist: 1.28 },
     weapon: { cooldown: 0.32, energyCost: 7, lifetime: 1.45, spawnOffset: 50, boltRadius: 6.5, size: 1.3 },
     base: stats({
@@ -447,6 +415,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffe9a0', '#c084ff'],
     hull: 165,
     hitRadius: 34,
+    mass: 15,
     motion: { accel: 1.45, drag: 0.62, turnSharpness: 11, brakeAssist: 1.7 },
     weapon: { cooldown: 0.2, energyCost: 6, lifetime: 1.25, spawnOffset: 44, boltRadius: 5.5, size: 1.15 },
     base: stats({
@@ -483,6 +452,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ffd24a', '#ff5a2a'],
     hull: 145,
     hitRadius: 32,
+    mass: 13,
     motion: { accel: 1.35, drag: 0.58, turnSharpness: 10.2, brakeAssist: 1.65 },
     weapon: { cooldown: 0.16, energyCost: 5, lifetime: 1.15, spawnOffset: 42, boltRadius: 5, size: 1.05 },
     base: stats({
@@ -519,6 +489,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#ff6a2a', '#d8d4cc'],
     hull: 340,
     hitRadius: 54,
+    mass: 37,
     motion: { accel: 0.55, drag: 0.24, turnSharpness: 5.2, brakeAssist: 1.15 },
     weapon: { cooldown: 0.45, energyCost: 12, lifetime: 1.9, spawnOffset: 66, boltRadius: 9, size: 1.75 },
     base: stats({
@@ -555,6 +526,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#3ad7ff', '#b8a6ff'],
     hull: 125,
     hitRadius: 31,
+    mass: 12,
     motion: { accel: 1.5, drag: 0.7, turnSharpness: 11.5, brakeAssist: 1.75 },
     weapon: { cooldown: 0.15, energyCost: 7, lifetime: 1.05, spawnOffset: 40, boltRadius: 4.5, size: 0.95 },
     base: stats({
@@ -591,6 +563,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     engine: ['#4de3ff', '#ffe08a'],
     hull: 205,
     hitRadius: 37,
+    mass: 17,
     motion: { accel: 1.4, drag: 0.6, turnSharpness: 11.2, brakeAssist: 1.7 },
     weapon: { cooldown: 0.18, energyCost: 6, lifetime: 1.2, spawnOffset: 46, boltRadius: 6, size: 1.2 },
     base: stats({
@@ -615,7 +588,7 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     }),
     upgradesTo: [],
   },
-}
+};
 
 export const DEFAULT_SHIP_CLASS: ShipClassId = 'drifter'
 
