@@ -1,6 +1,7 @@
 import { DEFAULT_CONFIG, TICK_DT } from '../shared/constants.ts'
 import type { StatKey } from '../shared/stats.ts'
 import type { DeathInfo } from '../shared/types.ts'
+import type { ShipClassId } from '../shared/ships.ts'
 import { AssetManager, gameAssetManifest } from './assets/AssetManager.ts'
 import { Camera } from './core/Camera.ts'
 import { GameLoop } from './core/GameLoop.ts'
@@ -39,6 +40,7 @@ export class App {
     this.lobby = new LobbyScreen(root.querySelector('#lobby')!)
     this.hud = new Hud(root.querySelector('#hud')!, {
       onUpgrade: (s) => void this.buy(s),
+      onEvolve: (c) => void this.evolve(c),
       onRespawn: () => void this.respawn(),
       onLeave: () => this.leave(),
     })
@@ -61,6 +63,10 @@ export class App {
 
     this.lobby.onJoin = (name) => void this.join(name)
     this.input.onUpgradeKey = (s) => void this.buy(s)
+    this.input.onEvolveKey = (choiceIdx) => {
+      const choices = this.game.self?.evolutionChoices
+      if (choices && choices[choiceIdx]) void this.evolve(choices[choiceIdx]!)
+    }
     this.input.onEnter = () => {
       if (this.mode === 'playing' && this.game.self && !this.game.self.alive) void this.respawn()
     }
@@ -132,6 +138,16 @@ export class App {
     if (!r.ok) this.hud.toast(hudErrorText(r.error))
   }
 
+  private async evolve(classId: ShipClassId): Promise<void> {
+    if (this.mode !== 'playing') return
+    const r = await this.net.evolve(classId)
+    if (r.ok) {
+      this.hud.toast(`EVOLVED: ${r.shipName.toUpperCase()} (TIER ${r.tier})`)
+    } else {
+      this.hud.toast(hudErrorText(r.error))
+    }
+  }
+
   private async respawn(): Promise<void> {
     const r = await this.net.respawn()
     if (!r.ok && r.error !== 'ALREADY_ALIVE') this.hud.toast(hudErrorText(r.error))
@@ -166,7 +182,7 @@ export class App {
     this.renderer.render(this.camera, {
       time: this.time,
       selfId: me?.id ?? null,
-      self: pose && me ? { ...pose, shield: me.shield, maxShield: me.maxShield, invulnerable: me.invulnerable } : null,
+      self: pose && me ? { ...pose, shield: me.shield, maxShield: me.maxShield, invulnerable: me.invulnerable, classId: me.classId } : null,
       players: fs.players,
       projectiles: fs.projectiles,
       asteroids: fs.asteroids,

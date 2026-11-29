@@ -3,6 +3,7 @@ import type { Server } from 'socket.io'
 import { LIMITS, SNAPSHOT_DIVISOR, TICK_DT } from '../../shared/constants.ts'
 import { EVT, type ClientToServerEvents, type ServerToClientEvents, type SocketData } from '../../shared/protocol.ts'
 import type {
+  EvolveResult,
   GameConfig,
   InputCommand,
   JoinRequest,
@@ -16,7 +17,7 @@ import { ServerPlayer } from './entities.ts'
 import { updateVitals, updateProjectiles, updateWeapons } from './systems/combat.ts'
 import { populateAsteroids, updateAsteroidRespawns, updatePickups } from './systems/mining.ts'
 import { updatePlayerMovement } from './systems/movement.ts'
-import { purchaseUpgrade } from './systems/progression.ts'
+import { purchaseEvolution, purchaseUpgrade } from './systems/progression.ts'
 import { buildSnapshot } from './systems/snapshot.ts'
 import { spawnPlayer } from './systems/spawning.ts'
 import { WorldState } from './world.ts'
@@ -230,6 +231,16 @@ export class GameRoom {
     const p = this.world.players.get(playerId)
     if (!p) return { ok: false, error: 'NOT_IN_GAME' }
     return purchaseUpgrade(this.world, p, stat)
+  }
+
+  evolve(playerId: string, targetClassId: unknown): EvolveResult {
+    const p = this.world.players.get(playerId)
+    if (!p) return { ok: false, error: 'NOT_IN_GAME' }
+    const res = purchaseEvolution(this.world, p, targetClassId)
+    if (res.ok) {
+      this.world.feed('info', `${p.name} evolved to ${res.shipName} (Tier ${res.tier})`)
+    }
+    return res
   }
 
   respawn(playerId: string): RespawnResult {

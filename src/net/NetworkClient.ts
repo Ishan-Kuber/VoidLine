@@ -1,8 +1,10 @@
 import { io, type Socket } from 'socket.io-client'
 import { EVT, type ClientToServerEvents, type ServerToClientEvents } from '../../shared/protocol.ts'
 import type { StatKey } from '../../shared/stats.ts'
+import type { ShipClassId } from '../../shared/ships.ts'
 import type {
   DeathInfo,
+  EvolveResult,
   FeedMessage,
   InitData,
   InputCommand,
@@ -141,6 +143,13 @@ export class NetworkClient {
     return new Promise((resolve) => {
       if (!this.socket.connected) return resolve({ ok: false, error: 'OFFLINE' })
       this.socket.emit(EVT.upgrade, stat, resolve)
+    })
+  }
+
+  evolve(classId: ShipClassId): Promise<EvolveResult> {
+    return new Promise((resolve) => {
+      if (!this.socket.connected) return resolve({ ok: false, error: 'OFFLINE' })
+      this.socket.emit(EVT.evolve, classId, resolve)
     })
   }
 

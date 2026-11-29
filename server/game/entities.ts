@@ -108,7 +108,7 @@ export class ServerPlayer {
     this.hull = this.stats.maxHull
     this.shield = this.stats.maxShield
     this.energy = this.stats.maxEnergy
-    this.cores = 0
+    this.cores = 500 // Start with bonus cores for rapid ship testing
     this.kills = 0
     this.score = 0
     this.lastDamageTime = Number.NEGATIVE_INFINITY

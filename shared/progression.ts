@@ -3,8 +3,8 @@ import type { ShipClassDef } from './ships.ts'
 import type { ShipPhysicsParams } from './physics.ts'
 
 /** Cost (in Cores) to buy the next level when currently at `level`. */
-export function upgradeCost(level: number): number {
-  return Math.round(8 + 6 * level + 2 * level * level)
+export function upgradeCost(_level: number): number {
+  return 1 // Set to 1 Core for fast testing of all ships
 }
 
 /** Next purchase cost for a stat, or null when it's maxed. */

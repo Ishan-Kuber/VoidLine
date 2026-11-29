@@ -15,6 +15,7 @@ export class InputManager {
   mouseX = 0
   mouseY = 0
   onUpgradeKey: ((stat: StatKey) => void) | null = null
+  onEvolveKey: ((choiceIndex: number) => void) | null = null
   onEnter: (() => void) | null = null
 
   private readonly keys = new Set<string>()
@@ -54,6 +55,8 @@ export class InputManager {
     if (e.repeat) return
     const m = /^Digit([1-8])$/.exec(e.code)
     if (m) this.onUpgradeKey?.(STAT_KEYS[Number(m[1]) - 1]!)
+    if (e.code === 'KeyE') this.onEvolveKey?.(0)
+    if (e.code === 'KeyR') this.onEvolveKey?.(1)
   }
 
   /** Snapshot the controls. The ship sits at screen centre, so aim = angle from centre to cursor. */

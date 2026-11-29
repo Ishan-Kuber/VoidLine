@@ -43,6 +43,12 @@ export function attachConnectionHandlers(io: TypedServer, room: GameRoom): void 
       ack(id ? room.upgrade(id, stat) : { ok: false, error: 'NOT_IN_GAME' })
     })
 
+    socket.on(EVT.evolve, (classId, ack) => {
+      if (typeof ack !== 'function') return
+      const id = socket.data.playerId
+      ack(id ? room.evolve(id, classId) : { ok: false, error: 'NOT_IN_GAME' })
+    })
+
     socket.on(EVT.respawn, (ack) => {
       if (typeof ack !== 'function') return
       const id = socket.data.playerId
