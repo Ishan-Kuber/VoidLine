@@ -1,4 +1,4 @@
-import { MAX_STAT_LEVEL, isStatKey, maxStatLevelForTier, type StatKey, type StatLevels } from './stats.ts'
+import { isStatKey, maxStatLevelForTier, type StatKey, type StatLevels } from './stats.ts'
 import { SHIP_CLASSES, type ShipClassDef } from './ships.ts'
 import type { ShipPhysicsParams } from './physics.ts'
 

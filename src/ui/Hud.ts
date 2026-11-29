@@ -187,7 +187,7 @@ export class Hud {
       const sig = `${level}|${cost}|${can}|${maxLevelForThisTier}`
       if (this.cache.get(`up:${key}`) === sig) continue
       this.cache.set(`up:${key}`, sig)
-      row.querySelectorAll('.up-pips i').forEach((p, i) => {
+      row.querySelectorAll<HTMLElement>('.up-pips i').forEach((p, i) => {
         p.classList.toggle('on', i < level)
         p.style.display = i < maxLevelForThisTier ? 'inline-block' : 'none'
       })

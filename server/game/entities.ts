@@ -1,6 +1,6 @@
 import { currentEvolutionChoices } from '../../shared/evolution.ts'
 import { computeShipStats, coreCapacityForTier, type ComputedStats } from '../../shared/progression.ts'
-import { DEFAULT_SHIP_CLASS, SHIP_CLASSES, type ShipClassDef, type ShipClassId } from '../../shared/ships.ts'
+import { DEFAULT_SHIP_CLASS, SHIP_CLASSES, type ShipClassDef } from '../../shared/ships.ts'
 import { createBaseLevels, type StatLevels } from '../../shared/stats.ts'
 import type {
   InputCommand,
