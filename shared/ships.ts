@@ -1,35 +1,38 @@
-import type { StatKey } from './stats.ts'
+import type { StatKey } from "./stats.ts";
 
 /**
  * Ship class registry. Only the Tier-1 Drifter exists in this MVP.
  * `upgradesTo` is the extension point for the future branching evolution graph:
  * adding a class means adding an entry here and linking it from its parent.
  */
-export type ShipClassId = 'drifter'
+export type ShipClassId = "drifter";
 
 export interface ShipClassDef {
-  id: ShipClassId
-  name: string
-  tier: number
+  id: ShipClassId;
+  name: string;
+  tier: number;
   /** Hull points (not upgradeable in this MVP). */
-  hull: number
+  hull: number;
   /** Collision radius in world units. */
-  hitRadius: number
+  hitRadius: number;
+  /** Mass for ship-to-ship and rock collisions. Heavier ships hit harder and take less damage. */
+  mass: number;
   /** Value at level 0 for every upgradeable stat. */
-  base: Record<StatKey, number>
+  base: Record<StatKey, number>;
   /** Added per upgrade level. */
-  perLevel: Record<StatKey, number>
+  perLevel: Record<StatKey, number>;
   /** Future evolution targets (empty for now). */
-  upgradesTo: readonly ShipClassId[]
+  upgradesTo: readonly ShipClassId[];
 }
 
 export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
   drifter: {
-    id: 'drifter',
-    name: 'Drifter',
+    id: "drifter",
+    name: "Drifter",
     tier: 1,
     hull: 100,
     hitRadius: 28,
+    mass: 10,
     base: {
       shieldCapacity: 60,
       shieldRegen: 5,
@@ -52,6 +55,6 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
     },
     upgradesTo: [],
   },
-}
+};
 
-export const DEFAULT_SHIP_CLASS: ShipClassId = 'drifter'
+export const DEFAULT_SHIP_CLASS: ShipClassId = "drifter";
