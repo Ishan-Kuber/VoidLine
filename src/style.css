@@ -66,6 +66,7 @@ body.playing canvas#game { cursor: none; }
 .bar span { position: absolute; right: 8px; top: 0; line-height: 15px; font-size: 11px; text-shadow: 0 0 3px #000; }
 .bar em { position: absolute; left: 8px; top: 0; line-height: 15px; font-size: 10px; letter-spacing: 2px; font-style: normal; color: rgba(255,255,255,.8); text-shadow: 0 0 3px #000; }
 .bar.shield i { background: linear-gradient(90deg, #1a7fa6, var(--cyan)); }
+.bar.cores i { background: linear-gradient(90deg, #0d7f58, var(--green)); }
 .bar.hull i { background: linear-gradient(90deg, #1f9d58, var(--green)); }
 .bar.energy i { background: linear-gradient(90deg, #b8860b, var(--amber)); }
 

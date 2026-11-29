@@ -1,6 +1,6 @@
 import { currentEvolutionChoices } from '../../shared/evolution.ts'
-import { computeShipStats, type ComputedStats } from '../../shared/progression.ts'
-import { DEFAULT_SHIP_CLASS, SHIP_CLASSES, type ShipClassDef } from '../../shared/ships.ts'
+import { computeShipStats, coreCapacityForTier, type ComputedStats } from '../../shared/progression.ts'
+import { DEFAULT_SHIP_CLASS, SHIP_CLASSES, type ShipClassDef, type ShipClassId } from '../../shared/ships.ts'
 import { createBaseLevels, type StatLevels } from '../../shared/stats.ts'
 import type {
   InputCommand,
@@ -84,6 +84,9 @@ export class ServerPlayer {
   levels: StatLevels = createBaseLevels()
   stats: ComputedStats = computeShipStats(this.shipClass, this.levels)
   alive = false
+  lives = 3
+  /** History of each tier visited with its chosen ship and stats to downgrade accurately if out of lives. */
+  tierHistory: { shipClass: ShipClassDef; levels: StatLevels }[] = []
   x = 0
   y = 0
   vx = 0
@@ -122,17 +125,58 @@ export class ServerPlayer {
     this.levels = createBaseLevels()
     this.stats = computeShipStats(this.shipClass, this.levels)
     this.alive = true
+    this.lives = 3
+    this.tierHistory = [{ shipClass: this.shipClass, levels: { ...this.levels } }]
     this.x = x
     this.y = y
     this.vx = 0
     this.vy = 0
     this.angle = angle
-    this.hull = this.stats.maxHull
     this.shield = this.stats.maxShield
+    this.cores = 0
+    this.hull = this.stats.maxHull
     this.energy = this.stats.maxEnergy
-    this.cores = 500 // Start with bonus cores for rapid ship testing
     this.kills = 0
     this.score = 0
+    this.lastDamageTime = Number.NEGATIVE_INFINITY
+    this.invulnUntil = now + invulnSeconds
+    this.weaponCooldown = 0
+    this.firing = false
+    this.inputQueue.length = 0
+    this.lastInput = neutralInput(angle, this.lastReceivedSeq)
+    this.idleTicks = 0
+  }
+
+  /** Redeploy/respawn with life tracking: respawns with the same ship if lives remain, or downgrades to previous tier. */
+  redeploy(x: number, y: number, angle: number, now: number, invulnSeconds: number): void {
+    if (this.lives > 0) {
+      // Keep same ship and current tier stat levels
+    } else {
+      // Downgrade to previous ship tier if available
+      if (this.tierHistory.length > 1) {
+        this.tierHistory.pop() // remove current tier
+        const prev = this.tierHistory[this.tierHistory.length - 1]!
+        this.shipClass = prev.shipClass
+        this.levels = { ...prev.levels }
+      } else {
+        this.shipClass = SHIP_CLASSES[DEFAULT_SHIP_CLASS]
+        this.levels = createBaseLevels()
+        this.tierHistory = [{ shipClass: this.shipClass, levels: { ...this.levels } }]
+      }
+      this.lives = 3
+    }
+    this.stats = computeShipStats(this.shipClass, this.levels)
+    this.alive = true
+    this.x = x
+    this.y = y
+    this.vx = 0
+    this.vy = 0
+    this.angle = angle
+    this.shield = this.stats.maxShield
+    // Start respawn with a base fraction or clean slate for cores
+    this.cores = 0
+    this.hull = this.stats.maxHull
+    this.energy = this.stats.maxEnergy
     this.lastDamageTime = Number.NEGATIVE_INFINITY
     this.invulnUntil = now + invulnSeconds
     this.weaponCooldown = 0
@@ -179,11 +223,13 @@ export class ServerPlayer {
       energy: this.energy,
       maxEnergy: this.stats.maxEnergy,
       cores: this.cores,
+      maxCores: this.shipClass.gemCapacity ?? coreCapacityForTier(this.shipClass.tier, this.shipClass.id),
+      lives: this.lives,
       levels: { ...this.levels },
       tier: this.shipClass.tier,
       classId: this.shipClass.id,
       shipName: this.shipClass.name,
-      evolutionChoices: currentEvolutionChoices(this.id, this.shipClass.id, this.levels),
+      evolutionChoices: currentEvolutionChoices(this.id, this.shipClass.id, this.cores),
       alive: this.alive,
       invulnerable: now < this.invulnUntil,
       kills: this.kills,
@@ -206,6 +252,8 @@ export class ServerPlayer {
       maxHull: this.stats.maxHull,
       shield: this.shield,
       maxShield: this.stats.maxShield,
+      cores: this.cores,
+      maxCores: this.shipClass.gemCapacity ?? coreCapacityForTier(this.shipClass.tier, this.shipClass.id),
       tier: this.shipClass.tier,
       classId: this.shipClass.id,
       invulnerable: now < this.invulnUntil,

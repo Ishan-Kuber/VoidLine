@@ -193,11 +193,13 @@ export class Renderer {
   ): void {
     const sx = cam.sx(x)
     const sy = cam.sy(y)
-    const classId = v.classId ?? 'drifter'
+    const classId = v.classId ?? 'scout'
     const shipDef = SHIP_CLASSES[classId]
     const hitRadius = shipDef?.hitRadius ?? 28
-    // Visual sprite scale is proportional to collision hit radius
-    const size = (hitRadius * 2.28) * cam.zoom
+    const tier = shipDef?.tier ?? 1
+    // Visual sprite scale is proportional to collision hit radius, scaled up 10% per tier upgrade beyond Tier 1
+    const tierScale = 1 + (tier - 1) * 0.1
+    const size = (hitRadius * 2.28 * tierScale) * cam.zoom
     if (!cam.visible(sx, sy, size)) return
 
     const accent = shipDef?.accent ?? '#4de3ff'
@@ -231,7 +233,9 @@ export class Renderer {
       ctx.fillStyle = accent
       ctx.fillRect(sx - bw / 2, by, bw * (v.maxShield ? v.shield / v.maxShield : 0), 3)
       ctx.fillStyle = '#5dff9d'
-      ctx.fillRect(sx - bw / 2, by + 4, bw * (v.maxHull ? (v.hull ?? 0) / v.maxHull : 0), 3)
+      const coresVal = (v as { cores?: number }).cores ?? (v.hull ?? 0)
+      const maxCoresVal = (v as { maxCores?: number }).maxCores ?? (v.maxHull || 1)
+      ctx.fillRect(sx - bw / 2, by + 4, bw * Math.min(1, Math.max(0, coresVal / maxCoresVal)), 3)
       ctx.font = `${Math.max(10, Math.round(11 * cam.zoom))}px ui-monospace, Consolas, monospace`
       ctx.textAlign = 'center'
       ctx.fillStyle = '#ff9db0'

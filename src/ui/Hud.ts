@@ -1,6 +1,6 @@
-import { nextUpgradeCost } from '../../shared/progression.ts'
+import { nextUpgradeCost, coreCapacityForTier } from '../../shared/progression.ts'
 import type { WorldSize } from '../../shared/math.ts'
-import { MAX_STAT_LEVEL, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared/stats.ts'
+import { MAX_STAT_LEVEL, maxStatLevelForTier, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared/stats.ts'
 import { SHIP_CLASSES, type ShipClassId } from '../../shared/ships.ts'
 import { SHIP_ART } from '../assets/shipArt.ts'
 import { paintHalfPattern } from '../assets/placeholders.ts'
@@ -65,7 +65,7 @@ export class Hud {
       <div class="hud-feed" id="h-feed"></div>
       <div class="hud-bars">
         <div class="bar shield"><i id="b-shield"></i><span id="t-shield"></span><em>SHIELD</em></div>
-        <div class="bar hull"><i id="b-hull"></i><span id="t-hull"></span><em>HULL</em></div>
+        <div class="bar cores"><i id="b-cores"></i><span id="t-cores"></span><em>CORES</em></div>
         <div class="bar energy"><i id="b-energy"></i><span id="t-energy"></span><em>ENERGY</em></div>
       </div>
       <div class="hud-upgrades panel interactive">
@@ -89,8 +89,8 @@ export class Hud {
           <div class="death-title">SHIP DESTROYED</div>
           <div class="death-by" id="d-by"></div>
           <div class="death-stats" id="d-stats"></div>
-          <button class="btn-primary" id="d-respawn">REDEPLOY AS DRIFTER</button>
-          <div class="death-note">You were eliminated. Redeploying starts a fresh Tier‑1 ship. (Enter)</div>
+          <button class="btn-primary" id="d-respawn">REDEPLOY</button>
+          <div class="death-note" id="d-note">You were eliminated. (Enter)</div>
         </div>
       </div>`
     this.q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!
@@ -167,26 +167,30 @@ export class Hud {
     }
     if (!me) return
 
-    this.set('#h-tier', `TIER ${me.tier} · ${me.shipName.toUpperCase()}`)
-    this.set('#h-cores', String(me.cores))
+    this.set('#h-tier', `TIER ${me.tier} · ${me.shipName.toUpperCase()} · LIVES: ${'♥'.repeat(Math.max(0, me.lives ?? 3))}`)
+    this.set('#h-cores', `${me.cores} / ${me.maxCores ?? coreCapacityForTier(me.tier)}`)
     this.set('#h-kills', String(me.kills))
     this.set('#h-score', String(me.score))
 
     this.bar('shield', me.shield, me.maxShield)
-    this.bar('hull', me.hull, me.maxHull)
+    this.bar('cores', me.cores, me.maxCores ?? coreCapacityForTier(me.tier))
     this.bar('energy', me.energy, me.maxEnergy)
 
     this.updateEvolution(me)
 
+    const maxLevelForThisTier = maxStatLevelForTier(me.tier)
     for (const key of STAT_KEYS) {
       const row = this.rows.get(key)!
       const level = me.levels[key]
-      const cost = nextUpgradeCost(me.levels, key)
+      const cost = nextUpgradeCost(me.levels, key, me.tier)
       const can = !dead && cost !== null && me.cores >= cost
-      const sig = `${level}|${cost}|${can}`
+      const sig = `${level}|${cost}|${can}|${maxLevelForThisTier}`
       if (this.cache.get(`up:${key}`) === sig) continue
       this.cache.set(`up:${key}`, sig)
-      row.querySelectorAll('.up-pips i').forEach((p, i) => p.classList.toggle('on', i < level))
+      row.querySelectorAll('.up-pips i').forEach((p, i) => {
+        p.classList.toggle('on', i < level)
+        p.style.display = i < maxLevelForThisTier ? 'inline-block' : 'none'
+      })
       row.querySelector('.up-cost')!.textContent = cost === null ? 'MAX' : `◆ ${cost}`
       row.classList.toggle('affordable', can)
       row.classList.toggle('maxed', cost === null)

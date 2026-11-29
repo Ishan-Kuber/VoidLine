@@ -60,6 +60,8 @@ export interface SelfSnapshot {
   energy: number
   maxEnergy: number
   cores: number
+  maxCores: number
+  lives: number
   levels: StatLevels
   tier: number
   classId: ShipClassId
@@ -89,6 +91,8 @@ export interface PlayerSnapshot {
   maxHull: number
   shield: number
   maxShield: number
+  cores: number
+  maxCores: number
   tier: number
   classId: ShipClassId
   invulnerable: boolean

@@ -21,6 +21,7 @@ import { interpolateEntities } from '../net/interpolation.ts'
 import { SnapshotBuffer } from '../net/SnapshotBuffer.ts'
 import { Effects } from '../render/Effects.ts'
 import { LocalShip } from './LocalShip.ts'
+import { SHIP_CLASSES } from '../../shared/ships.ts'
 
 export interface FrameState {
   /** Interpolated pose of the local ship (null when dead / not spawned). */
@@ -100,7 +101,9 @@ export class GameClient {
     const side = (input.right ? 1 : 0) - (input.left ? 1 : 0)
     if (fwd !== 0 || side !== 0) {
       const k = this.local.curr
-      this.effects.thrust(k.x, k.y, k.angle, fwd, side, k.vx, k.vy)
+      const def = me.classId ? SHIP_CLASSES[me.classId] : undefined
+      const colors = def?.engine ?? ['#ffb347', '#ff6a3d']
+      this.effects.thrust(k.x, k.y, k.angle, fwd, side, k.vx, k.vy, colors)
     }
   }
 

@@ -102,7 +102,7 @@ export function updateProjectiles(w: WorldState, dt: number): void {
   w.projectiles = survivors
 }
 
-/** Shields absorb first, then hull. Server-authoritative; destroys the ship at 0 hull. */
+/** Shields absorb first, then cores. When 0 cores and 0 shields, the ship is destroyed. */
 export function damagePlayer(
   w: WorldState,
   victim: ServerPlayer,
@@ -125,20 +125,27 @@ export function damagePlayer(
     remaining -= absorbed
   }
   w.fx.push({ type: 'hit', x: hitX, y: hitY, target: remaining > 0 ? 'hull' : 'shield' })
-  if (remaining > 0) victim.hull -= remaining
-  if (victim.hull <= 0) destroyPlayer(w, victim, attacker)
+  if (remaining > 0) {
+    victim.cores = Math.max(0, victim.cores - remaining)
+    victim.hull = victim.cores // Keep hull in sync for backward compatibility
+  }
+  if (victim.shield <= 0 && victim.cores <= 0) {
+    destroyPlayer(w, victim, attacker)
+  }
 }
 
 function destroyPlayer(w: WorldState, victim: ServerPlayer, killer: ServerPlayer | null): void {
   victim.alive = false
   victim.hull = 0
   victim.shield = 0
+  victim.cores = 0
+  victim.lives = Math.max(0, victim.lives - 1)
   victim.firing = false
   victim.inputQueue.length = 0
   w.fx.push({ type: 'explosion', x: victim.x, y: victim.y, size: victim.shipClass.hitRadius / 14 })
 
-  // Dead ships drop part of their unspent Cores plus a bonus.
-  const drop = Math.floor(victim.cores * KILL.dropFraction) + KILL.bonusCores
+  // Dead ships drop bonus pickups for the killer/surroundings
+  const drop = KILL.bonusCores
   spawnPickups(w, victim.x, victim.y, drop, 6)
 
   if (killer && killer.id !== victim.id) {

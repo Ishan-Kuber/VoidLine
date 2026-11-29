@@ -16,6 +16,11 @@ export type StatLevels = Record<StatKey, number>
 
 export const MAX_STAT_LEVEL = 8
 
+/** Maximum upgrades allowed per stat for a given tier. At tier N, each stat can only be upgraded N times. */
+export function maxStatLevelForTier(tier: number): number {
+  return Math.max(1, Math.min(MAX_STAT_LEVEL, tier))
+}
+
 export interface StatDef {
   key: StatKey
   label: string

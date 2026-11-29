@@ -9,7 +9,7 @@ import type { WorldState } from '../world.ts'
 /** Validate and apply a stat purchase. The client's claim about cost/cores is never trusted. */
 export function purchaseUpgrade(w: WorldState, p: ServerPlayer, stat: unknown): UpgradeResult {
   if (!p.alive) return { ok: false, error: 'DEAD' }
-  const check = checkUpgrade(p.levels, p.cores, stat)
+  const check = checkUpgrade(p.levels, p.cores, stat, p.shipClass.tier)
   if (!check.ok) return { ok: false, error: check.reason }
 
   const key = stat as keyof typeof p.levels
@@ -17,6 +17,11 @@ export function purchaseUpgrade(w: WorldState, p: ServerPlayer, stat: unknown): 
   p.cores -= check.cost
   p.levels[key] += 1
   p.stats = computeShipStats(p.shipClass, p.levels)
+
+  // Sync tier history with current upgraded levels
+  if (p.tierHistory.length > 0) {
+    p.tierHistory[p.tierHistory.length - 1] = { shipClass: p.shipClass, levels: { ...p.levels } }
+  }
 
   // Raising a capacity also grants the added headroom immediately.
   p.shield = Math.min(p.stats.maxShield, p.shield + Math.max(0, p.stats.maxShield - before.maxShield))
@@ -31,7 +36,7 @@ export function purchaseEvolution(w: WorldState, p: ServerPlayer, targetClassId:
   if (!p.alive) return { ok: false, error: 'DEAD' }
   if (!isShipClassId(targetClassId)) return { ok: false, error: 'INVALID_SHIP' }
 
-  const choices = currentEvolutionChoices(p.id, p.shipClass.id, p.levels)
+  const choices = currentEvolutionChoices(p.id, p.shipClass.id, p.cores)
   if (!choices) return { ok: false, error: 'NOT_READY' }
   if (!choices.includes(targetClassId)) return { ok: false, error: 'NOT_AN_OFFERED_CHOICE' }
 
@@ -39,8 +44,14 @@ export function purchaseEvolution(w: WorldState, p: ServerPlayer, targetClassId:
   if (nextClass.tier !== p.shipClass.tier + 1) return { ok: false, error: 'INVALID_TIER' }
 
   p.shipClass = nextClass
+  // Stat upgrades reset on every next tier
   p.levels = createBaseLevels()
   p.stats = computeShipStats(p.shipClass, p.levels)
+  p.tierHistory.push({ shipClass: p.shipClass, levels: { ...p.levels } })
+  p.lives = 3
+
+  // Reset cores or deduct evolution requirement
+  p.cores = 0
 
   // Top up hull, shield, and energy to the new hull's maximums
   p.hull = p.stats.maxHull

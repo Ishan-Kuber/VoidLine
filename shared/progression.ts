@@ -1,25 +1,51 @@
-import { MAX_STAT_LEVEL, isStatKey, type StatKey, type StatLevels } from './stats.ts'
-import type { ShipClassDef } from './ships.ts'
+import { MAX_STAT_LEVEL, isStatKey, maxStatLevelForTier, type StatKey, type StatLevels } from './stats.ts'
+import { SHIP_CLASSES, type ShipClassDef } from './ships.ts'
 import type { ShipPhysicsParams } from './physics.ts'
 
-/** Cost (in Cores) to buy the next level when currently at `level`. */
-export function upgradeCost(_level: number): number {
-  return 1 // Set to 1 Core for fast testing of all ships
+/** Core/gem capacity required to unlock evolution to the next tier for a ship of the given tier. */
+export const CORE_CAPACITY_BY_TIER: Record<number, number> = {
+  1: 12,
+  2: 20,
+  3: 26,
+  4: 34,
+  5: 48,
 }
 
-/** Next purchase cost for a stat, or null when it's maxed. */
-export function nextUpgradeCost(levels: StatLevels, key: StatKey): number | null {
+export function coreCapacityForTier(tier: number, classId?: string): number {
+  if (classId && SHIP_CLASSES[classId as keyof typeof SHIP_CLASSES]) {
+    return SHIP_CLASSES[classId as keyof typeof SHIP_CLASSES].gemCapacity
+  }
+  return CORE_CAPACITY_BY_TIER[tier] ?? (tier * 10)
+}
+
+/** Cost (in Cores) to buy the next level when currently at `level` on a ship of tier `tier`. */
+export function upgradeCost(level: number, tier: number = 1): number {
+  // Stat upgrade prices scale with tier and current level
+  const basePriceByTier: Record<number, number> = {
+    1: 2,
+    2: 4,
+    3: 7,
+    4: 10,
+    5: 15,
+  }
+  const base = basePriceByTier[tier] ?? (tier * 3)
+  return base + level * 2
+}
+
+/** Next purchase cost for a stat, or null when it's maxed for the tier. */
+export function nextUpgradeCost(levels: StatLevels, key: StatKey, tier: number = 1): number | null {
   const lvl = levels[key]
-  return lvl >= MAX_STAT_LEVEL ? null : upgradeCost(lvl)
+  const cap = maxStatLevelForTier(tier)
+  return lvl >= cap ? null : upgradeCost(lvl, tier)
 }
 
 export type UpgradeFailure = 'INVALID_STAT' | 'MAX_LEVEL' | 'INSUFFICIENT_CORES' | 'DEAD' | 'NOT_IN_GAME'
 
 export type UpgradeCheck = { ok: true; cost: number } | { ok: false; reason: UpgradeFailure }
 
-export function checkUpgrade(levels: StatLevels, cores: number, key: unknown): UpgradeCheck {
+export function checkUpgrade(levels: StatLevels, cores: number, key: unknown, tier: number = 1): UpgradeCheck {
   if (!isStatKey(key)) return { ok: false, reason: 'INVALID_STAT' }
-  const cost = nextUpgradeCost(levels, key)
+  const cost = nextUpgradeCost(levels, key, tier)
   if (cost === null) return { ok: false, reason: 'MAX_LEVEL' }
   if (cores < cost) return { ok: false, reason: 'INSUFFICIENT_CORES' }
   return { ok: true, cost }

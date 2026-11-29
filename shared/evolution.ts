@@ -1,9 +1,10 @@
 import { SHIP_CLASSES, shipsOfTier, type ShipClassId } from './ships.ts'
-import { MAX_STAT_LEVEL, STAT_KEYS, type StatLevels } from './stats.ts'
+import { coreCapacityForTier } from './progression.ts'
 
-/** A ship is ready to evolve when every upgradeable stat is at the cap. */
-export function isShipComplete(levels: StatLevels): boolean {
-  return STAT_KEYS.every((key) => levels[key] >= MAX_STAT_LEVEL)
+/** A ship is ready to evolve when its cores meet or exceed its tier's core capacity. */
+export function isShipReadyToEvolve(cores: number, tier: number, classId?: ShipClassId): boolean {
+  if (tier >= 5) return false
+  return cores >= coreCapacityForTier(tier, classId)
 }
 
 export function hashSeed(text: string): number {
@@ -50,14 +51,15 @@ export function rollEvolutionChoices(fromId: ShipClassId, seed: number): [ShipCl
   return [pair[0]!, pair[1]!]
 }
 
-/** Stable offer for this pilot and hull. Null until the ship is complete, or on tier 5. */
+/** Stable offer for this pilot and hull. Available when cores reach the tier capacity. */
 export function currentEvolutionChoices(
   playerId: string,
   classId: ShipClassId,
-  levels: StatLevels,
+  cores: number,
 ): [ShipClassId, ShipClassId] | null {
-  if (SHIP_CLASSES[classId].tier >= 5) return null
-  if (!isShipComplete(levels)) return null
+  const ship = SHIP_CLASSES[classId]
+  if (ship.tier >= 5) return null
+  if (!isShipReadyToEvolve(cores, ship.tier, classId)) return null
   return rollEvolutionChoices(classId, hashSeed(`${playerId}:${classId}`))
 }
 

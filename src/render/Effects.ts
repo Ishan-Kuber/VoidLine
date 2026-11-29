@@ -66,7 +66,16 @@ export class Effects {
   }
 
   /** Engine exhaust opposite to the applied thrust (local ship). */
-  thrust(x: number, y: number, angle: number, fwd: number, side: number, vx: number, vy: number): void {
+  thrust(
+    x: number,
+    y: number,
+    angle: number,
+    fwd: number,
+    side: number,
+    vx: number,
+    vy: number,
+    colors: readonly [string, string] = ['#ffb347', '#ff6a3d'],
+  ): void {
     const f = forwardVec(angle)
     const r = rightVec(angle)
     let tx = f.x * fwd + r.x * side
@@ -79,7 +88,7 @@ export class Effects {
       this.particles.push({
         x: x - tx * 26 + rand(-3, 3), y: y - ty * 26 + rand(-3, 3),
         vx: vx * 0.3 - tx * rand(90, 170), vy: vy * 0.3 - ty * rand(90, 170),
-        life: l, maxLife: l, size: rand(3, 5), color: Math.random() > 0.5 ? '#ffb347' : '#ff6a3d',
+        life: l, maxLife: l, size: rand(3, 5), color: Math.random() > 0.5 ? colors[0] : colors[1],
       })
     }
   }

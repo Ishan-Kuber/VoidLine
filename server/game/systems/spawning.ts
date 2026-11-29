@@ -31,9 +31,13 @@ export function findSpawnPoint(w: WorldState, exclude: ServerPlayer | null): { x
   return best
 }
 
-/** (Re)spawn a player as a fresh Tier-1 Drifter. */
-export function spawnPlayer(w: WorldState, p: ServerPlayer): void {
+/** (Re)spawn a player either fresh (initial join) or redeploy with lives tracking. */
+export function spawnPlayer(w: WorldState, p: ServerPlayer, isRedeploy = false): void {
   const pt = findSpawnPoint(w, p)
-  p.resetShip(pt.x, pt.y, 0, w.time, SPAWN_INVULN_SECONDS)
+  if (isRedeploy) {
+    p.redeploy(pt.x, pt.y, 0, w.time, SPAWN_INVULN_SECONDS)
+  } else {
+    p.resetShip(pt.x, pt.y, 0, w.time, SPAWN_INVULN_SECONDS)
+  }
   w.lobbyDirty = true
 }

@@ -264,7 +264,7 @@ export class GameRoom {
     const p = this.world.players.get(playerId)
     if (!p) return { ok: false, error: 'NOT_IN_GAME' }
     if (p.alive) return { ok: false, error: 'ALREADY_ALIVE' }
-    spawnPlayer(this.world, p)
+    spawnPlayer(this.world, p, true)
     this.resetInputState(p)
     this.world.feed('join', `${p.name} redeployed`)
     this.sendInit(p)
