@@ -100,10 +100,9 @@ export function stepShip(
     s.vy *= hold;
   }
 
-  // --- Drag (frame-rate independent) and speed cap.
-  const damp = Math.exp(-p.drag * dt);
-  s.vx *= damp;
-  s.vy *= damp;
+  // --- No passive drag: with RCS off, velocity is preserved in free flight.
+  // RCS station-keeping above is the only automatic velocity damping.
+  // The speed cap remains active in both flight modes.
   const speed = Math.hypot(s.vx, s.vy);
   if (speed > p.maxSpeed) {
     const k = p.maxSpeed / speed;

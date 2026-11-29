@@ -41,6 +41,7 @@ export class App {
       onUpgrade: (s) => void this.buy(s),
       onRespawn: () => void this.respawn(),
       onLeave: () => this.leave(),
+      onToggleRcs: () => this.input.toggleRcs(),
     });
 
     this.net = new NetworkClient({
@@ -201,6 +202,7 @@ export class App {
       pose: pose ?? { ...this.game.lastPos, angle: 0 },
       world: this.game.world,
       death: this.death,
+      rcsEnabled: this.input.rcsEnabled,
     });
   }
 }

@@ -25,6 +25,21 @@ export class InputManager {
   private lastAim = 0;
   private rcs = false;
 
+  /** Current RCS setting, shared by keyboard, HUD, and sampled network input. */
+  get rcsEnabled(): boolean {
+    return this.rcs;
+  }
+
+  setRcs(enabled: boolean): void {
+    if (this.rcs === enabled) return;
+    this.rcs = enabled;
+    this.onRcsToggle?.(this.rcs);
+  }
+
+  toggleRcs(): void {
+    this.setRcs(!this.rcs);
+  }
+
   constructor(canvas: HTMLElement) {
     window.addEventListener("keydown", (e) => this.keyDown(e));
     window.addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -55,8 +70,7 @@ export class InputManager {
     if (e.code === "Enter" && !e.repeat) this.onEnter?.();
     if (!this.enabled) return;
     if (e.code === "KeyR" && !e.repeat) {
-      this.rcs = !this.rcs;
-      this.onRcsToggle?.(this.rcs);
+      this.toggleRcs();
       return;
     }
     this.keys.add(e.code);
