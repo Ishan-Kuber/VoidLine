@@ -46,3 +46,9 @@ RCS (Reaction Control System) can be toggled with **R** or the in-game **RCS** H
 Procedural placeholders are used for now. Will change sprite PNGs into `public/assets/` (`ship_drifter.png` 128², `laser.png` 16×48,
 `asteroid.png`, `core.png`, optional `ship_enemy.png`, `laser_enemy.png`) and set background `src` in `src/config/assets.ts`.
 Sprite world sizes are configured in `SPRITE_CONFIG`.
+
+## Domino Protocol: Asteroid Shower
+
+The asteroid shower amplifies the existing asteroid physics to create cascading chain reactions. During an active shower, asteroid splits launch their fragments at **2.2×** the normal separation speed, asteroid-to-asteroid collisions transfer **1.8×** the normal collision impulse, and moving asteroids can reach a temporary **440 units/s** speed cap. These boosts apply only while a shower event is active; normal asteroid splitting, collision response, and the regular speed cap remain unchanged outside the event.
+
+A fast fragment can strike another asteroid and accelerate it; that asteroid can then collide with further rocks, causing additional impacts and, when the existing impact threshold is met, more splits. Split fragments can release Cores through the existing pickup system. The result depends on the asteroid field's current positions, velocities, and density, so a dense cluster can produce a much larger chain reaction than an isolated asteroid.

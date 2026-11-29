@@ -30,8 +30,22 @@ export function buildSnapshot(w: WorldState, viewer: ServerPlayer): Snapshot {
   }
 
   const asteroids: Snapshot['asteroids'] = []
+  const asteroidRadar: Snapshot['asteroidRadar'] = []
   for (const a of w.asteroids.values()) {
-    if (near(a.x, a.y)) asteroids.push({ id: a.id, x: a.x, y: a.y, radius: a.radius, hp: a.hp, maxHp: a.maxHp })
+    asteroidRadar.push({ id: a.id, x: a.x, y: a.y, radius: a.radius })
+    if (near(a.x, a.y)) {
+      asteroids.push({
+        id: a.id,
+        x: a.x,
+        y: a.y,
+        vx: a.vx,
+        vy: a.vy,
+        radius: a.radius,
+        hp: a.hp,
+        maxHp: a.maxHp,
+        shaking: a.shakeUntil > w.time,
+      })
+    }
   }
 
   const pickups: Snapshot['pickups'] = []
@@ -50,6 +64,8 @@ export function buildSnapshot(w: WorldState, viewer: ServerPlayer): Snapshot {
     asteroids,
     pickups,
     radar,
+    asteroidRadar,
     fx,
+    event: w.event ? { ...w.event } : null,
   }
 }

@@ -27,6 +27,7 @@ export const EVT = {
   upgrade: 'ship:upgrade',
   respawn: 'game:respawn',
   ping: 'net:ping',
+  emote: 'game:emote',
 } as const
 
 export interface ServerToClientEvents {
@@ -44,6 +45,7 @@ export interface ClientToServerEvents {
   [EVT.upgrade]: (stat: StatKey, ack: (res: UpgradeResult) => void) => void
   [EVT.respawn]: (ack: (res: RespawnResult) => void) => void
   [EVT.ping]: (clientTime: number, ack: (clientTime: number) => void) => void
+  [EVT.emote]: (emoteId: string) => void
 }
 
 export interface SocketData {
