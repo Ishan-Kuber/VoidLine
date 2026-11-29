@@ -130,7 +130,9 @@ export function splitAsteroid(w: WorldState, a: Asteroid): boolean {
     const dir = base + k * Math.PI
     const dx = Math.cos(dir)
     const dy = Math.sin(dir)
-    const speed = B.miniSpeedMin + Math.random() * (B.miniSpeedMax - B.miniSpeedMin)
+    const baseSpeed = B.miniSpeedMin + Math.random() * (B.miniSpeedMax - B.miniSpeedMin)
+    // During a shower, every split (including collision-triggered splits) launches faster fragments.
+    const speed = baseSpeed * (w.event?.kind === 'shower' ? B.showerSplitSpeedMultiplier : 1)
     const m = createAsteroid(w, {
       x: wrap(a.x + dx * (r + 1), w.config.world.width),
       y: wrap(a.y + dy * (r + 1), w.config.world.height),
@@ -170,14 +172,15 @@ export function destroyAsteroid(w: WorldState, a: Asteroid, hitX: number, hitY: 
 export function updateAsteroidMotion(w: WorldState, dt: number): void {
   const { width, height } = w.config.world
   const damp = Math.exp(-ASTEROID_BALANCE.drag * dt)
+  const speedLimit = w.event?.kind === 'shower' ? ASTEROID_BALANCE.showerMaxSpeed : ASTEROID_BALANCE.maxSpeed
   for (const a of w.asteroids.values()) {
     if (a.vx === 0 && a.vy === 0) continue
     a.vx *= damp
     a.vy *= damp
     const speed = Math.hypot(a.vx, a.vy)
-    if (speed > ASTEROID_BALANCE.maxSpeed) {
-      a.vx *= ASTEROID_BALANCE.maxSpeed / speed
-      a.vy *= ASTEROID_BALANCE.maxSpeed / speed
+    if (speed > speedLimit) {
+      a.vx *= speedLimit / speed
+      a.vy *= speedLimit / speed
     } else if (speed < 0.5) {
       a.vx = 0
       a.vy = 0

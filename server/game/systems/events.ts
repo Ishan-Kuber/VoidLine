@@ -76,9 +76,19 @@ export function updateEvents(w: WorldState, dt: number): void {
     else w.event = null
     return
   }
+  // Re-arm after the cooldown, even if asteroid activity remains high.
+  // This allows repeated quakes during sustained asteroid movement.
+  const moving = movingCount(w);
 
-  // Re-arm once activity has settled, so one busy stretch triggers one quake.
-  const moving = movingCount(w)
-  if (!w.quakeArmed && moving < QUAKE_BALANCE.movingThreshold * QUAKE_BALANCE.rearmRatio) w.quakeArmed = true
-  if (w.quakeArmed && moving >= QUAKE_BALANCE.movingThreshold && w.time >= w.nextQuakeAt) startQuake(w)
+  if (!w.quakeArmed && w.time >= w.nextQuakeAt) {
+    w.quakeArmed = true;
+  }
+
+  if (
+    w.quakeArmed &&
+    moving >= QUAKE_BALANCE.movingThreshold &&
+    w.time >= w.nextQuakeAt
+  ) {
+    startQuake(w);
+  }
 }

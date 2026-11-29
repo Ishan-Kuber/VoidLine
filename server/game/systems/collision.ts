@@ -43,7 +43,10 @@ export function updateCollisions(w: WorldState): void {
       const a = rocks[i]!
       const b = rocks[j]!
       if (!w.asteroids.has(a.id) || !w.asteroids.has(b.id)) continue
-      const impact = collideBodies(a, a.radius, a.mass, b, b.radius, b.mass, world)
+      const showerImpulse = w.event?.kind === 'shower'
+        ? ASTEROID_BALANCE.showerCollisionImpulseMultiplier
+        : 1
+      const impact = collideBodies(a, a.radius, a.mass, b, b.radius, b.mass, world, showerImpulse)
       if (impact <= 0) continue
       const splitHit = impact >= ASTEROID_BALANCE.splitMinImpact
       a.hp -= impactDamage(impact, a.mass, b.mass)

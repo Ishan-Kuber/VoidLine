@@ -59,6 +59,7 @@ export function collideBodies(
   radiusB: number,
   massB: number,
   world: WorldSize,
+  impulseMultiplier = 1,
 ): number {
   const dx = wrapDelta(a.x, b.x, world.width)
   const dy = wrapDelta(a.y, b.y, world.height)
@@ -85,7 +86,7 @@ export function collideBodies(
 
   const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny
   if (closing <= 0) return 0
-  const j = ((1 + COLLISION.restitution) * closing) / (1 / massA + 1 / massB)
+  const j = ((1 + COLLISION.restitution) * closing * impulseMultiplier) / (1 / massA + 1 / massB)
   a.vx -= (j / massA) * nx
   a.vy -= (j / massA) * ny
   b.vx += (j / massB) * nx

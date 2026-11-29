@@ -16,6 +16,12 @@ export const ASTEROID_BALANCE = {
   miniSpeedMax: 140,
   /** Speed given to shower asteroids that could not split (fallback). */
   shoveSpeed: 80,
+  /** Multiplier for fragment separation speed while the asteroid shower is active. */
+  showerSplitSpeedMultiplier: 2.2,
+  /** Multiplier applied to asteroid-to-asteroid collision impulses during a shower. */
+  showerCollisionImpulseMultiplier: 1.8,
+  /** Higher speed ceiling while the shower is active, allowing amplified momentum to persist. */
+  showerMaxSpeed: 440,
   /** Share of the original asteroid's core value a mini drops when destroyed. */
   miniCoreFraction: 0.3,
   /** Cores dropped by the original asteroid when it splits. */
