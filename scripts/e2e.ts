@@ -206,7 +206,7 @@ async function main(): Promise<void> {
   await waitFor(() => A.lobby!.playerCount === 2 && B.lobby!.playerCount === 2, 2000, 'lobby shows 2 players on both clients')
   check(A.lobby!.players.map((p) => p.name).sort().join() === 'Alpha,Bravo', 'both pilots listed in lobby')
   await waitFor(() => A.snapshots > 5 && B.snapshots > 5, 2000, 'snapshots flowing')
-  check(A.self!.tier === 1 && A.self!.shipName === 'Drifter' && B.self!.shipName === 'Drifter', 'both spawn as Tier-1 Drifters')
+  check(A.self!.tier === 1 && A.self!.shipName === 'Scout' && B.self!.shipName === 'Scout', 'both spawn as Tier-1 Scouts')
   check(A.self!.alive && B.self!.alive, 'both alive after spawn')
   check(Object.values(A.self!.levels).every((l) => l === 0) && A.self!.cores === 0, 'start with level-0 stats and 0 Cores')
   A.startInputLoop()
@@ -345,7 +345,7 @@ async function main(): Promise<void> {
     check((await B.upgrade('shipSpeed')).ok === false, 'dead pilots cannot buy upgrades')
     const rs = await B.respawn()
     await sleep(150)
-    check(rs.ok && B.self!.alive && B.self!.tier === 1, 'eliminated pilot can redeploy as fresh Tier-1 Drifter')
+    check(rs.ok && B.self!.alive && B.self!.tier === 1, 'eliminated pilot can redeploy as fresh Tier-1 Scout')
   }
 
   // ---------------------------------------------------------------- robustness / disconnects

@@ -4,6 +4,7 @@ import { MAX_STAT_LEVEL, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared
 import { SHIP_CLASSES, type ShipClassId } from '../../shared/ships.ts'
 import { SHIP_ART } from '../assets/shipArt.ts'
 import { paintHalfPattern } from '../assets/placeholders.ts'
+import { ASSET_FILES } from '../config/assets.ts'
 import type { AsteroidRadarBlip, DeathInfo, FeedMessage, LobbyState, RadarBlip, SelfSnapshot } from '../../shared/types.ts'
 
 export interface HudState {
@@ -233,14 +234,23 @@ export class Hud {
       card.className = 'evolve-card'
       card.style.borderColor = `${def.accent}66`
 
-      // Render miniature pixel art sprite
+      // Render sprite preview
       const canvasEl = document.createElement('canvas')
       canvasEl.width = 96
       canvasEl.height = 96
       canvasEl.className = 'evolve-preview'
       const ctx = canvasEl.getContext('2d')!
       ctx.imageSmoothingEnabled = false
-      if (art) {
+      const fileKey = `ship_${classId}` as keyof typeof ASSET_FILES
+      const imgSrc = ASSET_FILES[fileKey]
+      if (imgSrc) {
+        const img = new Image()
+        img.onload = () => {
+          ctx.clearRect(0, 0, 96, 96)
+          ctx.drawImage(img, 0, 0, 96, 96)
+        }
+        img.src = imgSrc
+      } else if (art) {
         const sprite = paintHalfPattern(art.rows, art.palette)
         ctx.drawImage(sprite, 0, 0, sprite.width, sprite.height, 0, 0, 96, 96)
       }
