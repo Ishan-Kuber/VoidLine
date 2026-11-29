@@ -1,0 +1,220 @@
+import { nextUpgradeCost } from '../../shared/progression.ts'
+import type { WorldSize } from '../../shared/math.ts'
+import { MAX_STAT_LEVEL, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared/stats.ts'
+import type { DeathInfo, FeedMessage, LobbyState, RadarBlip, SelfSnapshot } from '../../shared/types.ts'
+
+export interface HudState {
+  self: SelfSnapshot | null
+  lobby: LobbyState | null
+  ping: number
+  connected: boolean
+  radar: RadarBlip[]
+  pose: { x: number; y: number; angle: number } | null
+  world: WorldSize
+  death: DeathInfo | null
+}
+
+export interface HudCallbacks {
+  onUpgrade: (stat: StatKey) => void
+  onRespawn: () => void
+  onLeave: () => void
+}
+
+const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const MAP = 148
+
+/** HTML/CSS heads-up display: vitals, tier/cores, upgrades, minimap, leaderboard, feed, death screen. */
+export class Hud {
+  private readonly root: HTMLElement
+  private readonly q: <T extends HTMLElement>(sel: string) => T
+  private readonly mapCtx: CanvasRenderingContext2D
+  private readonly cache = new Map<string, string>()
+  private readonly rows = new Map<StatKey, HTMLButtonElement>()
+  private toastTimer = 0
+
+  constructor(root: HTMLElement, cb: HudCallbacks) {
+    this.root = root
+    root.innerHTML = `
+      <div class="hud-tl panel"><div class="tier" id="h-tier"></div>
+        <div class="stat-line"><span>CORES</span><b id="h-cores">0</b></div>
+        <div class="stat-line"><span>KILLS</span><b id="h-kills">0</b></div>
+        <div class="stat-line"><span>SCORE</span><b id="h-score">0</b></div></div>
+      <div class="hud-tc panel"><span id="h-players">PILOTS 0</span><span id="h-ping">— ms</span>
+        <button class="btn-small interactive" id="h-leave">LEAVE</button></div>
+      <div class="hud-tr">
+        <canvas id="h-map" width="${MAP}" height="${MAP}" class="panel"></canvas>
+        <div class="panel board"><div class="board-title">LEADERBOARD</div><div id="h-board"></div></div>
+      </div>
+      <div class="hud-feed" id="h-feed"></div>
+      <div class="hud-bars">
+        <div class="bar shield"><i id="b-shield"></i><span id="t-shield"></span><em>SHIELD</em></div>
+        <div class="bar hull"><i id="b-hull"></i><span id="t-hull"></span><em>HULL</em></div>
+        <div class="bar energy"><i id="b-energy"></i><span id="t-energy"></span><em>ENERGY</em></div>
+      </div>
+      <div class="hud-upgrades panel interactive">
+        <div class="up-title"><span>UPGRADES</span><span class="up-hint">press 1–8</span></div>
+        <div id="h-ups"></div>
+      </div>
+      <div class="toast" id="h-toast"></div>
+      <div class="conn-banner hidden" id="h-conn">CONNECTION LOST — RECONNECTING…</div>
+      <div class="death hidden interactive" id="h-death">
+        <div class="death-card panel">
+          <div class="death-title">SHIP DESTROYED</div>
+          <div class="death-by" id="d-by"></div>
+          <div class="death-stats" id="d-stats"></div>
+          <button class="btn-primary" id="d-respawn">REDEPLOY AS DRIFTER</button>
+          <div class="death-note">You were eliminated. Redeploying starts a fresh Tier‑1 ship. (Enter)</div>
+        </div>
+      </div>`
+    this.q = <T extends HTMLElement>(sel: string): T => root.querySelector<T>(sel)!
+    this.mapCtx = this.q<HTMLCanvasElement>('#h-map').getContext('2d')!
+
+    const ups = this.q('#h-ups')
+    STAT_KEYS.forEach((key, i) => {
+      const row = document.createElement('button')
+      row.className = 'up-row'
+      row.dataset.stat = key
+      row.type = 'button'
+      row.innerHTML = `<span class="up-key">${i + 1}</span>
+        <span class="up-main"><span class="up-name">${STAT_DEFS[key].label}</span>
+        <span class="up-pips">${'<i></i>'.repeat(MAX_STAT_LEVEL)}</span></span>
+        <span class="up-cost"></span><span class="up-buy">+</span>`
+      row.title = STAT_DEFS[key].description
+      row.addEventListener('click', () => cb.onUpgrade(key))
+      ups.appendChild(row)
+      this.rows.set(key, row)
+    })
+    this.q('#d-respawn').addEventListener('click', cb.onRespawn)
+    this.q('#h-leave').addEventListener('click', cb.onLeave)
+  }
+
+  show(): void {
+    this.root.classList.remove('hidden')
+  }
+  hide(): void {
+    this.root.classList.add('hidden')
+  }
+
+  private set(id: string, value: string): void {
+    if (this.cache.get(id) === value) return
+    this.cache.set(id, value)
+    this.q(id).textContent = value
+  }
+
+  toast(msg: string): void {
+    const el = this.q('#h-toast')
+    el.textContent = msg
+    el.classList.add('show')
+    clearTimeout(this.toastTimer)
+    this.toastTimer = window.setTimeout(() => el.classList.remove('show'), 1800)
+  }
+
+  addFeed(m: FeedMessage): void {
+    const feed = this.q('#h-feed')
+    const div = document.createElement('div')
+    div.className = `feed-item ${m.kind}`
+    div.textContent = m.text
+    feed.appendChild(div)
+    while (feed.children.length > 5) feed.firstChild?.remove()
+    setTimeout(() => div.remove(), 7000)
+  }
+
+  update(s: HudState): void {
+    const me = s.self
+    this.q('#h-conn').classList.toggle('hidden', s.connected)
+    this.set('#h-players', `PILOTS ${s.lobby?.playerCount ?? 0}/${s.lobby?.capacity ?? 0}`)
+    this.set('#h-ping', `${s.ping} ms`)
+
+    const dead = !!me && !me.alive
+    this.q('#h-death').classList.toggle('hidden', !dead)
+    if (dead && s.death) {
+      this.set('#d-by', s.death.killerName ? `Destroyed by ${s.death.killerName}` : 'Your ship was lost')
+      this.set('#d-stats', `Kills ${s.death.kills} · Score ${s.death.score}`)
+    }
+    if (!me) return
+
+    this.set('#h-tier', `TIER ${me.tier} · ${me.shipName.toUpperCase()}`)
+    this.set('#h-cores', String(me.cores))
+    this.set('#h-kills', String(me.kills))
+    this.set('#h-score', String(me.score))
+
+    this.bar('shield', me.shield, me.maxShield)
+    this.bar('hull', me.hull, me.maxHull)
+    this.bar('energy', me.energy, me.maxEnergy)
+
+    for (const key of STAT_KEYS) {
+      const row = this.rows.get(key)!
+      const level = me.levels[key]
+      const cost = nextUpgradeCost(me.levels, key)
+      const can = !dead && cost !== null && me.cores >= cost
+      const sig = `${level}|${cost}|${can}`
+      if (this.cache.get(`up:${key}`) === sig) continue
+      this.cache.set(`up:${key}`, sig)
+      row.querySelectorAll('.up-pips i').forEach((p, i) => p.classList.toggle('on', i < level))
+      row.querySelector('.up-cost')!.textContent = cost === null ? 'MAX' : `◆ ${cost}`
+      row.classList.toggle('affordable', can)
+      row.classList.toggle('maxed', cost === null)
+      row.disabled = !can
+    }
+
+    if (s.lobby) {
+      const sig = s.lobby.players.map((p) => `${p.id}${p.score}${p.status}`).join()
+      if (this.cache.get('board') !== sig) {
+        this.cache.set('board', sig)
+        this.q('#h-board').innerHTML = s.lobby.players
+          .filter((p) => p.status !== 'disconnected')
+          .slice(0, 6)
+          .map(
+            (p, i) =>
+              `<div class="board-row ${p.id === me.id ? 'me' : ''} ${p.status}"><span>${i + 1}. ${esc(p.name)}</span><b>${p.score}</b></div>`,
+          )
+          .join('')
+      }
+    }
+    this.drawMap(s)
+  }
+
+  private bar(name: string, v: number, max: number): void {
+    const pct = max > 0 ? Math.max(0, Math.min(100, (v / max) * 100)) : 0
+    const el = this.q(`#b-${name}`)
+    const w = `${pct.toFixed(1)}%`
+    if (this.cache.get(`w-${name}`) !== w) {
+      this.cache.set(`w-${name}`, w)
+      el.style.width = w
+    }
+    this.set(`#t-${name}`, `${Math.ceil(v)} / ${Math.round(max)}`)
+  }
+
+  private drawMap(s: HudState): void {
+    const c = this.mapCtx
+    c.clearRect(0, 0, MAP, MAP)
+    c.fillStyle = 'rgba(4,10,22,0.85)'
+    c.fillRect(0, 0, MAP, MAP)
+    c.strokeStyle = 'rgba(77,227,255,0.12)'
+    for (let i = 1; i < 4; i++) {
+      c.beginPath()
+      c.moveTo((MAP / 4) * i, 0)
+      c.lineTo((MAP / 4) * i, MAP)
+      c.moveTo(0, (MAP / 4) * i)
+      c.lineTo(MAP, (MAP / 4) * i)
+      c.stroke()
+    }
+    const sx = MAP / s.world.width
+    const sy = MAP / s.world.height
+    c.fillStyle = '#ff5470'
+    for (const b of s.radar) c.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4)
+    if (s.pose) {
+      c.save()
+      c.translate(s.pose.x * sx, s.pose.y * sy)
+      c.rotate(s.pose.angle)
+      c.fillStyle = '#4de3ff'
+      c.beginPath()
+      c.moveTo(0, -6)
+      c.lineTo(4, 4)
+      c.lineTo(-4, 4)
+      c.closePath()
+      c.fill()
+      c.restore()
+    }
+  }
+}
