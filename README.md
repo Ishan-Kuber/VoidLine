@@ -23,7 +23,16 @@ Client env: `VITE_SERVER_URL` (only if not using the dev proxy / same origin).
 
 ## Controls
 
-W/S thrust/reverse · A/D strafe · mouse aims · LMB fires · 1–8 buy upgrades · Enter redeploys when destroyed.
+W/S thrust/reverse · A/D strafe · mouse aims · LMB fires · R toggles RCS (or use the HUD button) · 1–8 buy upgrades · Enter redeploys when destroyed.
+
+### RCS Flight Assistance
+
+RCS (Reaction Control System) can be toggled with **R** or the in-game **RCS** HUD button.
+
+- **RCS ON:** automatically reduces velocity when no thrust is applied, helping the ship come to a stop. Opposing thrust also receives additional braking assistance.
+- **RCS OFF:** disables automatic velocity stabilization. The ship preserves its momentum indefinitely in unobstructed space, allowing true inertial gliding. Use reverse thrust to brake manually.
+- Rotating the ship does not directly change its velocity. Asteroid collisions can still change velocity in either mode.
+- The maximum speed limit remains active in both modes.
 
 ## Layout
 

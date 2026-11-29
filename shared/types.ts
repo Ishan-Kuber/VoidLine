@@ -1,173 +1,182 @@
-import type { WorldSize } from './math.ts'
-import type { ShipClassId } from './ships.ts'
-import type { StatKey, StatLevels } from './stats.ts'
+import type { WorldSize } from "./math.ts";
+import type { ShipClassId } from "./ships.ts";
+import type { StatKey, StatLevels } from "./stats.ts";
 
 /** Runtime game configuration. The server owns it and sends it to clients on join. */
 export interface GameConfig {
-  roomId: string
-  world: WorldSize
-  tickRate: number
-  aoiRadius: number
-  maxPlayers: number
-  maxStatLevel: number
+  roomId: string;
+  world: WorldSize;
+  tickRate: number;
+  aoiRadius: number;
+  maxPlayers: number;
+  maxStatLevel: number;
 }
 
 /** One input frame sent by the client every fixed tick. */
 export interface InputCommand {
-  seq: number
-  up: boolean
-  down: boolean
-  left: boolean
-  right: boolean
+  seq: number;
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
   /** Absolute aim angle (0 = up, clockwise positive). */
-  aim: number
-  fire: boolean
+  aim: number;
+  fire: boolean;
+  /** RCS toggle: when on, the ship station-keeps and brakes harder. Optional for older clients. */
+  rcs?: boolean;
 }
 
-export type PlayerStatus = 'alive' | 'dead' | 'disconnected'
+export type PlayerStatus = "alive" | "dead" | "disconnected";
 
 export interface LobbyPlayer {
-  id: string
-  name: string
-  tier: number
-  kills: number
-  score: number
-  status: PlayerStatus
+  id: string;
+  name: string;
+  tier: number;
+  kills: number;
+  score: number;
+  status: PlayerStatus;
 }
 
 export interface LobbyState {
-  roomId: string
-  playerCount: number
-  capacity: number
-  players: LobbyPlayer[]
+  roomId: string;
+  playerCount: number;
+  capacity: number;
+  players: LobbyPlayer[];
 }
 
 /** Full private state of the receiving player. */
 export interface SelfSnapshot {
-  id: string
-  name: string
-  x: number
-  y: number
-  vx: number
-  vy: number
-  angle: number
-  hull: number
-  maxHull: number
-  shield: number
-  maxShield: number
-  energy: number
-  maxEnergy: number
-  cores: number
-  levels: StatLevels
-  tier: number
-  classId: ShipClassId
-  shipName: string
-  alive: boolean
-  invulnerable: boolean
-  kills: number
-  score: number
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  hull: number;
+  maxHull: number;
+  shield: number;
+  maxShield: number;
+  energy: number;
+  maxEnergy: number;
+  cores: number;
+  levels: StatLevels;
+  tier: number;
+  classId: ShipClassId;
+  shipName: string;
+  alive: boolean;
+  invulnerable: boolean;
+  kills: number;
+  score: number;
   /** Last input sequence number the server has applied for this player. */
-  ack: number
+  ack: number;
 }
 
 /** Public state of another player. */
 export interface PlayerSnapshot {
-  id: string
-  name: string
-  x: number
-  y: number
-  vx: number
-  vy: number
-  angle: number
-  hull: number
-  maxHull: number
-  shield: number
-  maxShield: number
-  tier: number
-  invulnerable: boolean
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  hull: number;
+  maxHull: number;
+  shield: number;
+  maxShield: number;
+  tier: number;
+  invulnerable: boolean;
 }
 
 export interface ProjectileSnapshot {
-  id: number
-  owner: string
-  x: number
-  y: number
-  vx: number
-  vy: number
-  angle: number
+  id: number;
+  owner: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
 }
 
 export interface AsteroidSnapshot {
-  id: number
-  x: number
-  y: number
-  radius: number
-  hp: number
-  maxHp: number
+  id: number;
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
 }
 
 export interface PickupSnapshot {
-  id: number
-  x: number
-  y: number
-  value: number
+  id: number;
+  x: number;
+  y: number;
+  value: number;
 }
 
 /** Minimal position of a player anywhere in the world (minimap). */
 export interface RadarBlip {
-  id: string
-  x: number
-  y: number
+  id: string;
+  x: number;
+  y: number;
 }
 
 export type FxEvent =
-  | { type: 'hit'; x: number; y: number; target: 'shield' | 'hull' | 'rock' }
-  | { type: 'explosion'; x: number; y: number; size: number }
-  | { type: 'pickup'; x: number; y: number }
+  | { type: "hit"; x: number; y: number; target: "shield" | "hull" | "rock" }
+  | { type: "explosion"; x: number; y: number; size: number }
+  | { type: "pickup"; x: number; y: number };
 
 export interface Snapshot {
-  tick: number
+  tick: number;
   /** Simulation time in ms (tick * tickMs). */
-  time: number
-  you: SelfSnapshot | null
-  players: PlayerSnapshot[]
-  projectiles: ProjectileSnapshot[]
-  asteroids: AsteroidSnapshot[]
-  pickups: PickupSnapshot[]
-  radar: RadarBlip[]
-  fx: FxEvent[]
+  time: number;
+  you: SelfSnapshot | null;
+  players: PlayerSnapshot[];
+  projectiles: ProjectileSnapshot[];
+  asteroids: AsteroidSnapshot[];
+  pickups: PickupSnapshot[];
+  radar: RadarBlip[];
+  fx: FxEvent[];
 }
 
 export interface FeedMessage {
-  kind: 'kill' | 'join' | 'leave' | 'info'
-  text: string
+  kind: "kill" | "join" | "leave" | "info";
+  text: string;
 }
 
 export interface InitData {
-  config: GameConfig
-  you: SelfSnapshot
+  config: GameConfig;
+  you: SelfSnapshot;
 }
 
 export interface DeathInfo {
-  killerName: string | null
-  kills: number
-  score: number
+  killerName: string | null;
+  kills: number;
+  score: number;
 }
 
-export type JoinError = 'INVALID_NAME' | 'NAME_TAKEN' | 'ROOM_FULL' | 'SESSION_EXPIRED' | 'BAD_REQUEST'
+export type JoinError =
+  | "INVALID_NAME"
+  | "NAME_TAKEN"
+  | "ROOM_FULL"
+  | "SESSION_EXPIRED"
+  | "BAD_REQUEST";
 
 export interface JoinRequest {
-  name: string
+  name: string;
   /** Session token from a previous join (enables reconnecting to the same ship). */
-  token: string | null
+  token: string | null;
   /** When true, only resume an existing session; never create a new player. */
-  resume: boolean
+  resume: boolean;
 }
 
-export type JoinResult = { ok: true; token: string; resumed: boolean } | { ok: false; error: JoinError }
+export type JoinResult =
+  | { ok: true; token: string; resumed: boolean }
+  | { ok: false; error: JoinError };
 
 export type UpgradeResult =
   | { ok: true; stat: StatKey; level: number; cores: number }
-  | { ok: false; error: string }
+  | { ok: false; error: string };
 
-export type RespawnResult = { ok: true } | { ok: false; error: string }
+export type RespawnResult = { ok: true } | { ok: false; error: string };

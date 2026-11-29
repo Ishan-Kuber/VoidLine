@@ -42,8 +42,17 @@ export interface Pickup {
   life: number
 }
 
-export function neutralInput(aim: number, seq: number): InputCommand {
-  return { seq, up: false, down: false, left: false, right: false, aim, fire: false }
+export function neutralInput(aim: number, seq: number, rcs = false): InputCommand {
+  return {
+    seq,
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    aim,
+    fire: false,
+    rcs,
+  }
 }
 
 /** Server-side player: authoritative ship state plus session bookkeeping. */
