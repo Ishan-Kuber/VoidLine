@@ -1,39 +1,98 @@
 import type { StatKey } from './stats.ts'
 
 /**
- * Ship class registry. Only the Tier-1 Drifter exists in this MVP.
- * `upgradesTo` is the extension point for the future branching evolution graph:
- * adding a class means adding an entry here and linking it from its parent.
+ * All 15 VoidLine hulls. Gameplay reads this registry — call sites should not
+ * special-case a class. Evolution offers are rolled from `upgradesTo` plus the
+ * rest of the next tier (see shared/evolution.ts).
  */
-export type ShipClassId = 'drifter'
+export const SHIP_CLASS_IDS = [
+  'drifter',
+  'ranger',
+  'scout',
+  'sentinel',
+  'vanguard',
+  'bulwark',
+  'swiftblade',
+  'guardian',
+  'striker',
+  'protector',
+  'zenith',
+  'phoenix',
+  'titan',
+  'nova',
+  'apex',
+] as const;
+
+export type ShipClassId = (typeof SHIP_CLASS_IDS)[number];
+
+export interface ShipMotion {
+  /** Forward acceleration = shipSpeed × accel. */
+  accel: number;
+  /** Exponential velocity damping per second. */
+  drag: number;
+  /** Proportional gain for mouse-facing (1/s). */
+  turnSharpness: number;
+  /** Thrust boost when burning against current velocity. */
+  brakeAssist: number;
+}
+
+export interface ShipWeapon {
+  /** Seconds between shots. Independent of projectile velocity. */
+  cooldown: number;
+  energyCost: number;
+  /** Seconds the bolt lives. */
+  lifetime: number;
+  /** Nose offset in world units. */
+  spawnOffset: number;
+  /** Bolt collision radius. */
+  boltRadius: number;
+  /** Sprite scale relative to the base laser. */
+  size: number;
+}
 
 export interface ShipClassDef {
   id: ShipClassId
   name: string
   tier: number
-  /** Hull points (not upgradeable in this MVP). */
+  role: string
+  blurb: string
+  strengths: readonly string[]
+  weaknesses: readonly string[]
+  /** Shield ring and weapon glow. */
+  accent: string
+  /** Exhaust particle colours. */
+  engine: readonly [string, string]
   hull: number
-  /** Collision radius in world units. */
   hitRadius: number
-  /** Mass for ship-to-ship and rock collisions. Heavier ships hit harder and take less damage. */
+  /** Mass for ship-to-ship and rock collisions. */
   mass: number
-  /** Value at level 0 for every upgradeable stat. */
+  motion: ShipMotion
+  weapon: ShipWeapon
   base: Record<StatKey, number>
-  /** Added per upgrade level. */
   perLevel: Record<StatKey, number>
-  /** Future evolution targets (empty for now). */
+  /** Thematic next-tier hulls. The server still draws the second card from the whole next tier. */
   upgradesTo: readonly ShipClassId[]
 }
+
+const stats = (v: Record<StatKey, number>): Record<StatKey, number> => v
 
 export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
   drifter: {
     id: 'drifter',
     name: 'Drifter',
     tier: 1,
+    role: 'Starter',
+    blurb: 'A balanced first hull. Even thrust, a steady laser, and enough shield to learn the belt.',
+    strengths: ['Balanced handling', 'Reliable laser'],
+    weaknesses: ['No specialty', 'Modest shields'],
+    accent: '#4de3ff',
+    engine: ['#ffb347', '#ff6a3d'],
     hull: 100,
     hitRadius: 28,
     mass: 10,
-    base: {
+    motion: { accel: 1.3, drag: 0.5, turnSharpness: 10, brakeAssist: 1.6 },
+    weapon: { cooldown: 0.25, energyCost: 5, lifetime: 1.3, spawnOffset: 34, boltRadius: 5, size: 1 },
+    base: stats({
       shieldCapacity: 60,
       shieldRegen: 5,
       energyCapacity: 100,
@@ -42,8 +101,8 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
       weaponSpeed: 800,
       shipSpeed: 380,
       shipRotation: 4.5,
-    },
-    perLevel: {
+    }),
+    perLevel: stats({
       shieldCapacity: 20,
       shieldRegen: 2.5,
       energyCapacity: 25,
@@ -52,9 +111,535 @@ export const SHIP_CLASSES: Record<ShipClassId, ShipClassDef> = {
       weaponSpeed: 80,
       shipSpeed: 32,
       shipRotation: 0.8,
-    },
+    }),
+    upgradesTo: ['ranger', 'scout'],
+  },
+  ranger: {
+    id: 'ranger',
+    name: 'Ranger',
+    tier: 2,
+    role: 'Fighter',
+    blurb: 'A line combat hull. Slightly slower than a Drifter, with a harder and more accurate gun.',
+    strengths: ['Weapon damage', 'Steady aim'],
+    weaknesses: ['Average speed', 'Average shields'],
+    accent: '#d6e27a',
+    engine: ['#ffb347', '#e07a32'],
+    hull: 118,
+    hitRadius: 30,
+    mass: 11,
+    motion: { accel: 1.25, drag: 0.55, turnSharpness: 9.5, brakeAssist: 1.55 },
+    weapon: { cooldown: 0.23, energyCost: 6, lifetime: 1.25, spawnOffset: 38, boltRadius: 5.5, size: 1.05 },
+    base: stats({
+      shieldCapacity: 85,
+      shieldRegen: 6.5,
+      energyCapacity: 115,
+      energyRegen: 13,
+      weaponDamage: 15,
+      weaponSpeed: 860,
+      shipSpeed: 360,
+      shipRotation: 4.2,
+    }),
+    perLevel: stats({
+      shieldCapacity: 22,
+      shieldRegen: 2.8,
+      energyCapacity: 26,
+      energyRegen: 4,
+      weaponDamage: 3.6,
+      weaponSpeed: 70,
+      shipSpeed: 28,
+      shipRotation: 0.7,
+    }),
+    upgradesTo: ['sentinel', 'vanguard', 'bulwark'],
+  },
+  scout: {
+    id: 'scout',
+    name: 'Scout',
+    tier: 2,
+    role: 'Recon',
+    blurb: 'A light recon frame. It snaps onto a heading and sprints, and it comes apart if it stays in a fight.',
+    strengths: ['Top speed', 'Turn rate', 'Rapid fire'],
+    weaknesses: ['Thin hull', 'Light shields'],
+    accent: '#3ddc8a',
+    engine: ['#d6ff4a', '#7dffc3'],
+    hull: 72,
+    hitRadius: 22,
+    mass: 6,
+    motion: { accel: 2.05, drag: 0.95, turnSharpness: 14, brakeAssist: 2.1 },
+    weapon: { cooldown: 0.14, energyCost: 3, lifetime: 0.95, spawnOffset: 30, boltRadius: 3.5, size: 0.72 },
+    base: stats({
+      shieldCapacity: 42,
+      shieldRegen: 4,
+      energyCapacity: 85,
+      energyRegen: 15,
+      weaponDamage: 8,
+      weaponSpeed: 1020,
+      shipSpeed: 530,
+      shipRotation: 7.2,
+    }),
+    perLevel: stats({
+      shieldCapacity: 10,
+      shieldRegen: 1.6,
+      energyCapacity: 18,
+      energyRegen: 5,
+      weaponDamage: 2,
+      weaponSpeed: 110,
+      shipSpeed: 50,
+      shipRotation: 1.35,
+    }),
+    upgradesTo: ['vanguard', 'sentinel'],
+  },
+  sentinel: {
+    id: 'sentinel',
+    name: 'Sentinel',
+    tier: 3,
+    role: 'Defense',
+    blurb: 'A shield fighter. The bubble is thick and comes back quickly; the gun is only there to hold a lane.',
+    strengths: ['Shield capacity', 'Shield regen'],
+    weaknesses: ['Modest damage', 'Slower than a fighter'],
+    accent: '#8eb4ff',
+    engine: ['#7eb6ff', '#d5e4ff'],
+    hull: 140,
+    hitRadius: 33,
+    mass: 14,
+    motion: { accel: 1.05, drag: 0.48, turnSharpness: 8.2, brakeAssist: 1.45 },
+    weapon: { cooldown: 0.28, energyCost: 6, lifetime: 1.35, spawnOffset: 41, boltRadius: 5, size: 1.1 },
+    base: stats({
+      shieldCapacity: 150,
+      shieldRegen: 11,
+      energyCapacity: 120,
+      energyRegen: 11,
+      weaponDamage: 12,
+      weaponSpeed: 760,
+      shipSpeed: 330,
+      shipRotation: 3.5,
+    }),
+    perLevel: stats({
+      shieldCapacity: 32,
+      shieldRegen: 4.2,
+      energyCapacity: 22,
+      energyRegen: 3,
+      weaponDamage: 2.2,
+      weaponSpeed: 55,
+      shipSpeed: 20,
+      shipRotation: 0.45,
+    }),
+    upgradesTo: ['swiftblade', 'guardian', 'protector'],
+  },
+  vanguard: {
+    id: 'vanguard',
+    name: 'Vanguard',
+    tier: 3,
+    role: 'Assault',
+    blurb: 'An attack hull built around a heavy laser. It wins trades by landing hits, not by soaking them.',
+    strengths: ['Weapon damage', 'Burst pressure'],
+    weaknesses: ['Shield breaks fast', 'Hungry gun'],
+    accent: '#ff5a4a',
+    engine: ['#ff7a3c', '#ff4d2e'],
+    hull: 108,
+    hitRadius: 30,
+    mass: 11,
+    motion: { accel: 1.35, drag: 0.58, turnSharpness: 10, brakeAssist: 1.6 },
+    weapon: { cooldown: 0.27, energyCost: 8, lifetime: 1.2, spawnOffset: 40, boltRadius: 6.5, size: 1.15 },
+    base: stats({
+      shieldCapacity: 72,
+      shieldRegen: 5,
+      energyCapacity: 125,
+      energyRegen: 14,
+      weaponDamage: 22,
+      weaponSpeed: 940,
+      shipSpeed: 400,
+      shipRotation: 4.6,
+    }),
+    perLevel: stats({
+      shieldCapacity: 14,
+      shieldRegen: 2,
+      energyCapacity: 28,
+      energyRegen: 4.5,
+      weaponDamage: 5.2,
+      weaponSpeed: 90,
+      shipSpeed: 30,
+      shipRotation: 0.75,
+    }),
+    upgradesTo: ['striker', 'swiftblade', 'guardian'],
+  },
+  bulwark: {
+    id: 'bulwark',
+    name: 'Bulwark',
+    tier: 3,
+    role: 'Heavy',
+    blurb: 'A slow brick of armour. The collision circle is large, the hull is thick, and nothing about it is quick.',
+    strengths: ['Hull', 'Shield bulk', 'Heavy bolts'],
+    weaknesses: ['Low speed', 'Slow turning'],
+    accent: '#c4a574',
+    engine: ['#ff9a4a', '#e6d3b0'],
+    hull: 210,
+    hitRadius: 44,
+    mass: 25,
+    motion: { accel: 0.72, drag: 0.32, turnSharpness: 6.2, brakeAssist: 1.25 },
+    weapon: { cooldown: 0.38, energyCost: 8, lifetime: 1.55, spawnOffset: 54, boltRadius: 7, size: 1.35 },
+    base: stats({
+      shieldCapacity: 130,
+      shieldRegen: 6,
+      energyCapacity: 105,
+      energyRegen: 9,
+      weaponDamage: 14,
+      weaponSpeed: 620,
+      shipSpeed: 250,
+      shipRotation: 2.3,
+    }),
+    perLevel: stats({
+      shieldCapacity: 28,
+      shieldRegen: 2.4,
+      energyCapacity: 20,
+      energyRegen: 2.5,
+      weaponDamage: 3,
+      weaponSpeed: 40,
+      shipSpeed: 14,
+      shipRotation: 0.3,
+    }),
+    upgradesTo: ['protector', 'guardian', 'striker'],
+  },
+  swiftblade: {
+    id: 'swiftblade',
+    name: 'Swiftblade',
+    tier: 4,
+    role: 'Interceptor',
+    blurb: 'An interceptor stretched into a blade. It out-turns and outruns the tier, and it cannot sit in a crossfire.',
+    strengths: ['Extreme speed', 'Turn rate', 'Rapid fire'],
+    weaknesses: ['Fragile hull', 'Low shield'],
+    accent: '#ff4fd8',
+    engine: ['#ff8ae0', '#ffffff'],
+    hull: 78,
+    hitRadius: 23,
+    mass: 7,
+    motion: { accel: 2.25, drag: 1.05, turnSharpness: 15, brakeAssist: 2.2 },
+    weapon: { cooldown: 0.12, energyCost: 3, lifetime: 0.85, spawnOffset: 32, boltRadius: 3.2, size: 0.68 },
+    base: stats({
+      shieldCapacity: 48,
+      shieldRegen: 4.5,
+      energyCapacity: 95,
+      energyRegen: 17,
+      weaponDamage: 11,
+      weaponSpeed: 1140,
+      shipSpeed: 660,
+      shipRotation: 8.6,
+    }),
+    perLevel: stats({
+      shieldCapacity: 9,
+      shieldRegen: 1.5,
+      energyCapacity: 16,
+      energyRegen: 5.5,
+      weaponDamage: 2.2,
+      weaponSpeed: 120,
+      shipSpeed: 58,
+      shipRotation: 1.5,
+    }),
+    upgradesTo: ['zenith', 'nova', 'phoenix'],
+  },
+  guardian: {
+    id: 'guardian',
+    name: 'Guardian',
+    tier: 4,
+    role: 'Aegis',
+    blurb: 'A shield wall with engines. Regeneration, not raw speed, is how it survives a long fight.',
+    strengths: ['Shield regen', 'Shield capacity'],
+    weaknesses: ['Low speed', 'Modest guns'],
+    accent: '#3dffc8',
+    engine: ['#ffe08a', '#3dffc8'],
+    hull: 190,
+    hitRadius: 39,
+    mass: 19,
+    motion: { accel: 0.85, drag: 0.38, turnSharpness: 7, brakeAssist: 1.3 },
+    weapon: { cooldown: 0.3, energyCost: 7, lifetime: 1.4, spawnOffset: 48, boltRadius: 6, size: 1.25 },
+    base: stats({
+      shieldCapacity: 180,
+      shieldRegen: 18,
+      energyCapacity: 125,
+      energyRegen: 11,
+      weaponDamage: 14,
+      weaponSpeed: 720,
+      shipSpeed: 290,
+      shipRotation: 2.7,
+    }),
+    perLevel: stats({
+      shieldCapacity: 36,
+      shieldRegen: 5.5,
+      energyCapacity: 24,
+      energyRegen: 3,
+      weaponDamage: 2.4,
+      weaponSpeed: 50,
+      shipSpeed: 16,
+      shipRotation: 0.35,
+    }),
+    upgradesTo: ['titan', 'apex', 'phoenix'],
+  },
+  striker: {
+    id: 'striker',
+    name: 'Striker',
+    tier: 4,
+    role: 'Gunship',
+    blurb: 'A gunship. Bolts leave the mounts fast and hit hard; the hull behind them is ordinary.',
+    strengths: ['Weapon damage', 'Projectile speed'],
+    weaknesses: ['Thin shields', 'Energy hungry'],
+    accent: '#ff6a1a',
+    engine: ['#ffd24a', '#ff3d00'],
+    hull: 115,
+    hitRadius: 30,
+    mass: 11,
+    motion: { accel: 1.4, drag: 0.6, turnSharpness: 10.5, brakeAssist: 1.65 },
+    weapon: { cooldown: 0.22, energyCost: 9, lifetime: 1.15, spawnOffset: 40, boltRadius: 6, size: 1.1 },
+    base: stats({
+      shieldCapacity: 70,
+      shieldRegen: 5,
+      energyCapacity: 135,
+      energyRegen: 15,
+      weaponDamage: 28,
+      weaponSpeed: 1240,
+      shipSpeed: 410,
+      shipRotation: 4.8,
+    }),
+    perLevel: stats({
+      shieldCapacity: 12,
+      shieldRegen: 1.8,
+      energyCapacity: 30,
+      energyRegen: 4.5,
+      weaponDamage: 6,
+      weaponSpeed: 130,
+      shipSpeed: 28,
+      shipRotation: 0.7,
+    }),
+    upgradesTo: ['nova', 'phoenix', 'zenith'],
+  },
+  protector: {
+    id: 'protector',
+    name: 'Protector',
+    tier: 4,
+    role: 'Bulwark',
+    blurb: 'A siege hull for long fights. Plating and shield capacity outlast burst damage, if the target stays in range.',
+    strengths: ['Hull', 'Shield capacity'],
+    weaknesses: ['Slow', 'Low damage'],
+    accent: '#b9d4ea',
+    engine: ['#8fd4ff', '#e4eef6'],
+    hull: 220,
+    hitRadius: 41,
+    mass: 21,
+    motion: { accel: 0.8, drag: 0.36, turnSharpness: 6.6, brakeAssist: 1.28 },
+    weapon: { cooldown: 0.32, energyCost: 7, lifetime: 1.45, spawnOffset: 50, boltRadius: 6.5, size: 1.3 },
+    base: stats({
+      shieldCapacity: 200,
+      shieldRegen: 13,
+      energyCapacity: 145,
+      energyRegen: 12,
+      weaponDamage: 13,
+      weaponSpeed: 680,
+      shipSpeed: 270,
+      shipRotation: 2.5,
+    }),
+    perLevel: stats({
+      shieldCapacity: 34,
+      shieldRegen: 4,
+      energyCapacity: 28,
+      energyRegen: 3.2,
+      weaponDamage: 2.2,
+      weaponSpeed: 45,
+      shipSpeed: 15,
+      shipRotation: 0.32,
+    }),
+    upgradesTo: ['titan', 'apex', 'zenith'],
+  },
+  zenith: {
+    id: 'zenith',
+    name: 'Zenith',
+    tier: 5,
+    role: 'Duelist',
+    blurb: 'A legendary duelist. Speed, shield, and gun all sit high, and the nose still tracks a target cleanly.',
+    strengths: ['Handling', 'Balanced combat', 'Energy'],
+    weaknesses: ['Out-tanked by a Titan', 'Out-run by lighter hulls'],
+    accent: '#c084ff',
+    engine: ['#ffe9a0', '#c084ff'],
+    hull: 165,
+    hitRadius: 34,
+    mass: 15,
+    motion: { accel: 1.45, drag: 0.62, turnSharpness: 11, brakeAssist: 1.7 },
+    weapon: { cooldown: 0.2, energyCost: 6, lifetime: 1.25, spawnOffset: 44, boltRadius: 5.5, size: 1.15 },
+    base: stats({
+      shieldCapacity: 135,
+      shieldRegen: 11,
+      energyCapacity: 165,
+      energyRegen: 18,
+      weaponDamage: 20,
+      weaponSpeed: 1020,
+      shipSpeed: 470,
+      shipRotation: 5.8,
+    }),
+    perLevel: stats({
+      shieldCapacity: 24,
+      shieldRegen: 3.2,
+      energyCapacity: 32,
+      energyRegen: 5,
+      weaponDamage: 3.8,
+      weaponSpeed: 85,
+      shipSpeed: 34,
+      shipRotation: 0.95,
+    }),
+    upgradesTo: [],
+  },
+  phoenix: {
+    id: 'phoenix',
+    name: 'Phoenix',
+    tier: 5,
+    role: 'Energy',
+    blurb: 'A high-energy striker. The core refills fast enough to keep a hot weapon in the fight.',
+    strengths: ['Energy regen', 'Sustained fire'],
+    weaknesses: ['Not the toughest legendary', 'Not the fastest'],
+    accent: '#ff5a2a',
+    engine: ['#ffd24a', '#ff5a2a'],
+    hull: 145,
+    hitRadius: 32,
+    mass: 13,
+    motion: { accel: 1.35, drag: 0.58, turnSharpness: 10.2, brakeAssist: 1.65 },
+    weapon: { cooldown: 0.16, energyCost: 5, lifetime: 1.15, spawnOffset: 42, boltRadius: 5, size: 1.05 },
+    base: stats({
+      shieldCapacity: 105,
+      shieldRegen: 8,
+      energyCapacity: 190,
+      energyRegen: 30,
+      weaponDamage: 23,
+      weaponSpeed: 1000,
+      shipSpeed: 430,
+      shipRotation: 4.9,
+    }),
+    perLevel: stats({
+      shieldCapacity: 18,
+      shieldRegen: 2.6,
+      energyCapacity: 36,
+      energyRegen: 7.5,
+      weaponDamage: 4.4,
+      weaponSpeed: 80,
+      shipSpeed: 30,
+      shipRotation: 0.75,
+    }),
+    upgradesTo: [],
+  },
+  titan: {
+    id: 'titan',
+    name: 'Titan',
+    tier: 5,
+    role: 'Battleship',
+    blurb: 'A battleship. Hull and shield are enormous, the hit circle is huge, and the helm feels like turning a station.',
+    strengths: ['Hull', 'Shield capacity', 'Heavy bolts'],
+    weaknesses: ['Very slow', 'Poor turning'],
+    accent: '#ffb060',
+    engine: ['#ff6a2a', '#d8d4cc'],
+    hull: 340,
+    hitRadius: 54,
+    mass: 37,
+    motion: { accel: 0.55, drag: 0.24, turnSharpness: 5.2, brakeAssist: 1.15 },
+    weapon: { cooldown: 0.45, energyCost: 12, lifetime: 1.9, spawnOffset: 66, boltRadius: 9, size: 1.75 },
+    base: stats({
+      shieldCapacity: 260,
+      shieldRegen: 11,
+      energyCapacity: 155,
+      energyRegen: 11,
+      weaponDamage: 26,
+      weaponSpeed: 540,
+      shipSpeed: 210,
+      shipRotation: 1.7,
+    }),
+    perLevel: stats({
+      shieldCapacity: 42,
+      shieldRegen: 3.5,
+      energyCapacity: 26,
+      energyRegen: 3,
+      weaponDamage: 4.5,
+      weaponSpeed: 35,
+      shipSpeed: 12,
+      shipRotation: 0.22,
+    }),
+    upgradesTo: [],
+  },
+  nova: {
+    id: 'nova',
+    name: 'Nova',
+    tier: 5,
+    role: 'Caster',
+    blurb: 'An energy caster. A deep capacitor and a vicious beam, with less plate than the other legendaries.',
+    strengths: ['Energy capacity', 'Weapon damage'],
+    weaknesses: ['Light armour', 'Shield is only average'],
+    accent: '#7af0ff',
+    engine: ['#3ad7ff', '#b8a6ff'],
+    hull: 125,
+    hitRadius: 31,
+    mass: 12,
+    motion: { accel: 1.5, drag: 0.7, turnSharpness: 11.5, brakeAssist: 1.75 },
+    weapon: { cooldown: 0.15, energyCost: 7, lifetime: 1.05, spawnOffset: 40, boltRadius: 4.5, size: 0.95 },
+    base: stats({
+      shieldCapacity: 95,
+      shieldRegen: 7,
+      energyCapacity: 250,
+      energyRegen: 26,
+      weaponDamage: 30,
+      weaponSpeed: 1120,
+      shipSpeed: 405,
+      shipRotation: 5.2,
+    }),
+    perLevel: stats({
+      shieldCapacity: 14,
+      shieldRegen: 2.2,
+      energyCapacity: 48,
+      energyRegen: 6.5,
+      weaponDamage: 5.5,
+      weaponSpeed: 100,
+      shipSpeed: 26,
+      shipRotation: 0.8,
+    }),
+    upgradesTo: [],
+  },
+  apex: {
+    id: 'apex',
+    name: 'Apex',
+    tier: 5,
+    role: 'Flagship',
+    blurb: 'The flagship. Offense, defense, and mobility are all excellent, without being the best in any single one.',
+    strengths: ['All-round performance', 'Strong shield and gun'],
+    weaknesses: ['Specialists still beat it in their niche'],
+    accent: '#ffe08a',
+    engine: ['#4de3ff', '#ffe08a'],
+    hull: 205,
+    hitRadius: 37,
+    mass: 17,
+    motion: { accel: 1.4, drag: 0.6, turnSharpness: 11.2, brakeAssist: 1.7 },
+    weapon: { cooldown: 0.18, energyCost: 6, lifetime: 1.2, spawnOffset: 46, boltRadius: 6, size: 1.2 },
+    base: stats({
+      shieldCapacity: 170,
+      shieldRegen: 13,
+      energyCapacity: 185,
+      energyRegen: 21,
+      weaponDamage: 24,
+      weaponSpeed: 1060,
+      shipSpeed: 490,
+      shipRotation: 5.5,
+    }),
+    perLevel: stats({
+      shieldCapacity: 28,
+      shieldRegen: 3.6,
+      energyCapacity: 34,
+      energyRegen: 5.5,
+      weaponDamage: 4.2,
+      weaponSpeed: 90,
+      shipSpeed: 32,
+      shipRotation: 0.85,
+    }),
     upgradesTo: [],
   },
 }
 
 export const DEFAULT_SHIP_CLASS: ShipClassId = 'drifter'
+
+export function isShipClassId(v: unknown): v is ShipClassId {
+  return typeof v === 'string' && (SHIP_CLASS_IDS as readonly string[]).includes(v)
+}
+
+export function shipsOfTier(tier: number): ShipClassId[] {
+  return SHIP_CLASS_IDS.filter((id) => SHIP_CLASSES[id].tier === tier)
+}

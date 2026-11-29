@@ -1,5 +1,6 @@
 import { ASSET_FILES, SPRITE_CONFIG } from '../config/assets.ts'
 import { makeCore, makeGlow, makeLaser, makeRock, makeShip, tintCopy } from './placeholders.ts'
+import { SHIP_CLASS_IDS } from '../../shared/ships.ts'
 
 export interface AssetEntry {
   key: string
@@ -68,11 +69,11 @@ export function gameAssetManifest(): AssetEntry[] {
   const s = SPRITE_CONFIG.ship.srcSize
   const { srcWidth: lw, srcHeight: lh } = SPRITE_CONFIG.laser
   const entries: AssetEntry[] = [
-    { key: 'ship', src: ASSET_FILES.ship, fallback: () => makeShip(false, s) },
+    { key: 'ship', src: ASSET_FILES.ship, fallback: () => makeShip(false, s, 'drifter') },
     {
       key: 'shipEnemy',
       src: ASSET_FILES.shipEnemy,
-      fallback: (a) => (a.isFile('ship') ? tintCopy(a.get('ship'), s, s, 160) : makeShip(true, s)),
+      fallback: (a) => (a.isFile('ship') ? tintCopy(a.get('ship'), s, s, 160) : makeShip(true, s, 'drifter')),
     },
     { key: 'laser', src: ASSET_FILES.laser, fallback: () => makeLaser(false, lw, lh) },
     {
@@ -83,6 +84,25 @@ export function gameAssetManifest(): AssetEntry[] {
     { key: 'core', src: ASSET_FILES.core, fallback: () => makeCore() },
     { key: 'glow', fallback: () => makeGlow() },
   ]
+
+  // Register all 15 ship classes with distinct player and enemy sprites
+  for (const id of SHIP_CLASS_IDS) {
+    const fileKey = `ship_${id}` as keyof typeof ASSET_FILES
+    const src = ASSET_FILES[fileKey]
+    entries.push({
+      key: `ship_${id}`,
+      src,
+      fallback: () => makeShip(false, s, id),
+    })
+    entries.push({
+      key: `shipEnemy_${id}`,
+      fallback: (a) =>
+        a.isFile(`ship_${id}`)
+          ? tintCopy(a.get(`ship_${id}`), s, s, 140)
+          : makeShip(true, s, id),
+    })
+  }
+
   for (let i = 0; i < ASTEROID_VARIANTS; i++) {
     entries.push({ key: `asteroid${i}`, src: ASSET_FILES.asteroid, fallback: () => makeRock(i + 1) })
   }

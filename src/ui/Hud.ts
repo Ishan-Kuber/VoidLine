@@ -1,6 +1,9 @@
 import { nextUpgradeCost } from '../../shared/progression.ts'
 import type { WorldSize } from '../../shared/math.ts'
 import { MAX_STAT_LEVEL, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared/stats.ts'
+import { SHIP_CLASSES, type ShipClassId } from '../../shared/ships.ts'
+import { SHIP_ART } from '../assets/shipArt.ts'
+import { paintHalfPattern } from '../assets/placeholders.ts'
 import type { AsteroidRadarBlip, DeathInfo, FeedMessage, LobbyState, RadarBlip, SelfSnapshot } from '../../shared/types.ts'
 
 export interface HudState {
@@ -18,6 +21,7 @@ export interface HudState {
 
 export interface HudCallbacks {
   onUpgrade: (stat: StatKey) => void
+  onEvolve: (classId: ShipClassId) => void
   onRespawn: () => void
   onLeave: () => void
   onToggleRcs: () => void
@@ -33,10 +37,12 @@ export class Hud {
   private readonly mapCtx: CanvasRenderingContext2D
   private readonly cache = new Map<string, string>()
   private readonly rows = new Map<StatKey, HTMLButtonElement>()
+  private readonly cb: HudCallbacks
   private toastTimer = 0
 
   constructor(root: HTMLElement, cb: HudCallbacks) {
     this.root = root
+    this.cb = cb
     root.innerHTML = `
       <div class="hud-tl panel"><div class="tier" id="h-tier"></div>
         <div class="stat-line"><span>CORES</span><b id="h-cores">0</b></div>
@@ -66,6 +72,16 @@ export class Hud {
         <div id="h-ups"></div>
       </div>
       <div class="toast" id="h-toast"></div>
+      <div class="hud-evolve hidden interactive" id="h-evolve">
+        <div class="evolve-container panel">
+          <div class="evolve-header">
+            <div class="evolve-badge">EVOLUTION READY</div>
+            <div class="evolve-title">CHOOSE YOUR SHIP CLASS</div>
+            <div class="evolve-subtitle">Select one of two branching hulls for the next tier. Press [E] or [F]</div>
+          </div>
+          <div class="evolve-cards" id="e-cards"></div>
+        </div>
+      </div>
       <div class="conn-banner hidden" id="h-conn">CONNECTION LOST — RECONNECTING…</div>
       <div class="death hidden interactive" id="h-death">
         <div class="death-card panel">
@@ -159,6 +175,8 @@ export class Hud {
     this.bar('hull', me.hull, me.maxHull)
     this.bar('energy', me.energy, me.maxEnergy)
 
+    this.updateEvolution(me)
+
     for (const key of STAT_KEYS) {
       const row = this.rows.get(key)!
       const level = me.levels[key]
@@ -189,6 +207,76 @@ export class Hud {
       }
     }
     this.drawMap(s)
+  }
+
+  private updateEvolution(me: SelfSnapshot): void {
+    const choices = me.alive ? me.evolutionChoices : null
+    const modal = this.q('#h-evolve')
+    if (!choices || choices.length < 2) {
+      modal.classList.add('hidden')
+      this.cache.delete('evolve')
+      return
+    }
+
+    const sig = `${choices[0]}:${choices[1]}`
+    if (this.cache.get('evolve') === sig) return
+    this.cache.set('evolve', sig)
+    modal.classList.remove('hidden')
+
+    const container = this.q('#e-cards')
+    container.innerHTML = ''
+
+    choices.forEach((classId, idx) => {
+      const def = SHIP_CLASSES[classId]
+      const art = SHIP_ART[classId]
+      const card = document.createElement('div')
+      card.className = 'evolve-card'
+      card.style.borderColor = `${def.accent}66`
+
+      // Render miniature pixel art sprite
+      const canvasEl = document.createElement('canvas')
+      canvasEl.width = 96
+      canvasEl.height = 96
+      canvasEl.className = 'evolve-preview'
+      const ctx = canvasEl.getContext('2d')!
+      ctx.imageSmoothingEnabled = false
+      if (art) {
+        const sprite = paintHalfPattern(art.rows, art.palette)
+        ctx.drawImage(sprite, 0, 0, sprite.width, sprite.height, 0, 0, 96, 96)
+      }
+
+      card.innerHTML = `
+        <div class="evolve-card-top">
+          <span class="evolve-hotkey">[ ${idx === 0 ? 'E' : 'F'} ]</span>
+          <span class="evolve-tier-pill" style="background:${def.accent}22; color:${def.accent}; border-color:${def.accent}">TIER ${def.tier} · ${def.role.toUpperCase()}</span>
+        </div>
+        <div class="evolve-art-wrap"></div>
+        <div class="evolve-name" style="color:${def.accent}">${def.name}</div>
+        <div class="evolve-blurb">${def.blurb}</div>
+        <div class="evolve-details">
+          <div class="evolve-section">
+            <span class="sec-label">PROS:</span> ${def.strengths.join(', ')}
+          </div>
+          <div class="evolve-section">
+            <span class="sec-label">CONS:</span> ${def.weaknesses.join(', ')}
+          </div>
+        </div>
+        <div class="evolve-stats">
+          <div class="e-stat"><span>HULL</span><b>${def.hull}</b></div>
+          <div class="e-stat"><span>SHIELD</span><b>${def.base.shieldCapacity}</b></div>
+          <div class="e-stat"><span>DAMAGE</span><b>${def.base.weaponDamage}</b></div>
+          <div class="e-stat"><span>SPEED</span><b>${def.base.shipSpeed}</b></div>
+        </div>
+        <button class="btn-primary evolve-select-btn" type="button" style="border-color:${def.accent}; box-shadow: 0 0 12px ${def.accent}44">
+          EVOLVE TO ${def.name.toUpperCase()}
+        </button>
+      `
+      card.querySelector('.evolve-art-wrap')!.appendChild(canvasEl)
+      card.querySelector('.evolve-select-btn')!.addEventListener('click', () => {
+        this.cb.onEvolve(classId)
+      })
+      container.appendChild(card)
+    })
   }
 
   private bar(name: string, v: number, max: number): void {

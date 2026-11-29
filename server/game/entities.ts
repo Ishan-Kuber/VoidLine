@@ -1,3 +1,4 @@
+import { currentEvolutionChoices } from '../../shared/evolution.ts'
 import { computeShipStats, type ComputedStats } from '../../shared/progression.ts'
 import { DEFAULT_SHIP_CLASS, SHIP_CLASSES, type ShipClassDef } from '../../shared/ships.ts'
 import { createBaseLevels, type StatLevels } from '../../shared/stats.ts'
@@ -31,12 +32,14 @@ export interface Asteroid {
 export interface Projectile {
   id: number
   ownerId: string
+  classId: ShipClassDef['id']
   x: number
   y: number
   vx: number
   vy: number
   angle: number
   damage: number
+  hitRadius: number
   /** Seconds remaining. */
   life: number
 }
@@ -127,7 +130,7 @@ export class ServerPlayer {
     this.hull = this.stats.maxHull
     this.shield = this.stats.maxShield
     this.energy = this.stats.maxEnergy
-    this.cores = 0
+    this.cores = 500 // Start with bonus cores for rapid ship testing
     this.kills = 0
     this.score = 0
     this.lastDamageTime = Number.NEGATIVE_INFINITY
@@ -180,6 +183,7 @@ export class ServerPlayer {
       tier: this.shipClass.tier,
       classId: this.shipClass.id,
       shipName: this.shipClass.name,
+      evolutionChoices: currentEvolutionChoices(this.id, this.shipClass.id, this.levels),
       alive: this.alive,
       invulnerable: now < this.invulnUntil,
       kills: this.kills,
@@ -203,6 +207,7 @@ export class ServerPlayer {
       shield: this.shield,
       maxShield: this.stats.maxShield,
       tier: this.shipClass.tier,
+      classId: this.shipClass.id,
       invulnerable: now < this.invulnUntil,
       emote: this.activeEmote(now),
     }

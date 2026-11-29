@@ -7,6 +7,7 @@ import type {
 } from '../../shared/types.ts'
 import { ASTEROID_VARIANTS, type AssetManager } from '../assets/AssetManager.ts'
 import { BACKGROUND_LAYERS, SPRITE_CONFIG } from '../config/assets.ts'
+import { SHIP_CLASSES, type ShipClassId } from '../../shared/ships.ts'
 import type { Camera } from '../core/Camera.ts'
 import { Background } from './Background.ts'
 import type { Effects } from './Effects.ts'
@@ -21,6 +22,7 @@ export interface ShipView {
   invulnerable: boolean
   /** Emote id shown above the ship, or null. */
   emote?: string | null
+  classId?: ShipClassId
 }
 
 export interface RenderFrame {
@@ -162,14 +164,18 @@ export class Renderer {
   private drawProjectiles(ctx: CanvasRenderingContext2D, cam: Camera, f: RenderFrame): void {
     const mine = this.assets.get('laser')
     const theirs = this.assets.get('laserEnemy')
-    const w = SPRITE_CONFIG.laser.worldWidth * cam.zoom
-    const h = SPRITE_CONFIG.laser.worldHeight * cam.zoom
     for (const p of f.projectiles) {
       const sx = cam.sx(p.x)
       const sy = cam.sy(p.y)
-      if (!cam.visible(sx, sy, 40)) continue
+      if (!cam.visible(sx, sy, 50)) continue
       const own = p.owner === f.selfId
-      this.glow(ctx, sx, sy, h * 1.6, 0.4, own ? 'rgba(58,215,255,A)' : 'rgba(255,61,110,A)')
+      const shipDef = p.classId ? SHIP_CLASSES[p.classId] : undefined
+      const scale = shipDef?.weapon.size ?? 1
+      const w = SPRITE_CONFIG.laser.worldWidth * scale * cam.zoom
+      const h = SPRITE_CONFIG.laser.worldHeight * scale * cam.zoom
+      const glowColor = own ? 'rgba(77,227,255,A)' : 'rgba(255,61,110,A)'
+
+      this.glow(ctx, sx, sy, h * 1.6, 0.45, glowColor)
       ctx.imageSmoothingEnabled = false
       this.sprite(ctx, own ? mine : theirs, sx, sy, w, h, p.angle)
     }
@@ -181,33 +187,48 @@ export class Renderer {
     x: number,
     y: number,
     angle: number,
-    v: ShipView & { name?: string; hull?: number; maxHull?: number; emote?: string | null },
+    v: ShipView & { name?: string; hull?: number; maxHull?: number; emote?: string | null; classId?: ShipClassId },
     self: boolean,
     time: number,
   ): void {
     const sx = cam.sx(x)
     const sy = cam.sy(y)
-    const size = SPRITE_CONFIG.ship.worldSize * cam.zoom
-    if (!cam.visible(sx, sy, 70)) return
+    const classId = v.classId ?? 'drifter'
+    const shipDef = SHIP_CLASSES[classId]
+    const hitRadius = shipDef?.hitRadius ?? 28
+    // Visual sprite scale is proportional to collision hit radius
+    const size = (hitRadius * 2.28) * cam.zoom
+    if (!cam.visible(sx, sy, size)) return
+
+    const accent = shipDef?.accent ?? '#4de3ff'
 
     // Shield bubble.
     if (v.maxShield > 0 && v.shield > 0) {
-      ctx.strokeStyle = `rgba(77,227,255,${0.12 + 0.35 * (v.shield / v.maxShield)})`
-      ctx.lineWidth = 2
+      ctx.strokeStyle = accent
+      ctx.globalAlpha = 0.15 + 0.45 * (v.shield / v.maxShield)
+      ctx.lineWidth = 2.5
       ctx.beginPath()
-      ctx.arc(sx, sy, size * 0.62, 0, Math.PI * 2)
+      ctx.arc(sx, sy, size * 0.58, 0, Math.PI * 2)
       ctx.stroke()
+      ctx.globalAlpha = 1
     }
     const blink = v.invulnerable ? (Math.floor(time * 10) % 2 ? 0.35 : 0.85) : 1
     ctx.imageSmoothingEnabled = false
-    this.sprite(ctx, this.assets.get(self ? 'ship' : 'shipEnemy'), sx, sy, size, size, angle, blink)
+    const assetKey = self ? `ship_${classId}` : `shipEnemy_${classId}`
+    let img: CanvasImageSource
+    try {
+      img = this.assets.get(assetKey)
+    } catch {
+      img = this.assets.get(self ? 'ship' : 'shipEnemy')
+    }
+    this.sprite(ctx, img, sx, sy, size, size, angle, blink)
 
     if (!self && v.name !== undefined) {
-      const bw = 46 * cam.zoom
-      const by = sy - size * 0.85
+      const bw = Math.max(46, hitRadius * 1.5) * cam.zoom
+      const by = sy - size * 0.75
       ctx.fillStyle = 'rgba(0,0,0,0.6)'
       ctx.fillRect(sx - bw / 2 - 1, by - 1, bw + 2, 9)
-      ctx.fillStyle = '#4de3ff'
+      ctx.fillStyle = accent
       ctx.fillRect(sx - bw / 2, by, bw * (v.maxShield ? v.shield / v.maxShield : 0), 3)
       ctx.fillStyle = '#5dff9d'
       ctx.fillRect(sx - bw / 2, by + 4, bw * (v.maxHull ? (v.hull ?? 0) / v.maxHull : 0), 3)

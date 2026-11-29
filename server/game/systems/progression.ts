@@ -1,5 +1,8 @@
+import { currentEvolutionChoices } from '../../../shared/evolution.ts'
 import { checkUpgrade, computeShipStats } from '../../../shared/progression.ts'
-import type { UpgradeResult } from '../../../shared/types.ts'
+import { SHIP_CLASSES, isShipClassId } from '../../../shared/ships.ts'
+import { createBaseLevels } from '../../../shared/stats.ts'
+import type { EvolveResult, UpgradeResult } from '../../../shared/types.ts'
 import type { ServerPlayer } from '../entities.ts'
 import type { WorldState } from '../world.ts'
 
@@ -21,4 +24,29 @@ export function purchaseUpgrade(w: WorldState, p: ServerPlayer, stat: unknown): 
 
   w.lobbyDirty = true
   return { ok: true, stat: key, level: p.levels[key], cores: p.cores }
+}
+
+/** Validate and apply a ship evolution. The client's choice must be currently available. */
+export function purchaseEvolution(w: WorldState, p: ServerPlayer, targetClassId: unknown): EvolveResult {
+  if (!p.alive) return { ok: false, error: 'DEAD' }
+  if (!isShipClassId(targetClassId)) return { ok: false, error: 'INVALID_SHIP' }
+
+  const choices = currentEvolutionChoices(p.id, p.shipClass.id, p.levels)
+  if (!choices) return { ok: false, error: 'NOT_READY' }
+  if (!choices.includes(targetClassId)) return { ok: false, error: 'NOT_AN_OFFERED_CHOICE' }
+
+  const nextClass = SHIP_CLASSES[targetClassId]
+  if (nextClass.tier !== p.shipClass.tier + 1) return { ok: false, error: 'INVALID_TIER' }
+
+  p.shipClass = nextClass
+  p.levels = createBaseLevels()
+  p.stats = computeShipStats(p.shipClass, p.levels)
+
+  // Top up hull, shield, and energy to the new hull's maximums
+  p.hull = p.stats.maxHull
+  p.shield = p.stats.maxShield
+  p.energy = p.stats.maxEnergy
+
+  w.lobbyDirty = true
+  return { ok: true, classId: targetClassId, tier: p.shipClass.tier, shipName: p.shipClass.name }
 }

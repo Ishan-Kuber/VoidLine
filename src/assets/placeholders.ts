@@ -57,7 +57,10 @@ const ENEMY_PALETTE: Palette = {
   o: '#1c0a10', h: '#ffd6cc', m: '#e05a4c', d: '#8a2630', c: '#7bf0ff', a: '#ffd36b', e: '#ff7ad9',
 }
 
-function paintHalfPattern(rows: string[], palette: Palette): HTMLCanvasElement {
+import { SHIP_ART } from './shipArt.ts'
+import type { ShipClassId } from '../../shared/ships.ts'
+
+export function paintHalfPattern(rows: readonly string[], palette: Palette): HTMLCanvasElement {
   const halfW = rows[0]!.length
   const c = canvas(halfW * 2, rows.length)
   const ctx = c.getContext('2d')!
@@ -73,8 +76,17 @@ function paintHalfPattern(rows: string[], palette: Palette): HTMLCanvasElement {
   return c
 }
 
-export function makeShip(enemy: boolean, size = 128): HTMLCanvasElement {
-  return upscale(paintHalfPattern(SHIP_HALF, enemy ? ENEMY_PALETTE : PLAYER_PALETTE), size, size)
+export function makeShip(enemy: boolean, size = 128, classId: ShipClassId = 'drifter'): HTMLCanvasElement {
+  const art = SHIP_ART[classId]
+  if (!art) return upscale(paintHalfPattern(SHIP_HALF, enemy ? ENEMY_PALETTE : PLAYER_PALETTE), size, size)
+  
+  if (!enemy) {
+    return upscale(paintHalfPattern(art.rows, art.palette), size, size)
+  }
+
+  // Generate distinct hostile variant: hue-shifted with hostile red/crimson accents
+  const normal = upscale(paintHalfPattern(art.rows, art.palette), size, size)
+  return tintCopy(normal, size, size, 140)
 }
 
 export function makeRock(seed: number, size = 96): HTMLCanvasElement {

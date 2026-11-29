@@ -16,6 +16,8 @@ export class InputManager {
   mouseX = 0
   mouseY = 0
   onUpgradeKey: ((stat: StatKey) => void) | null = null
+  /** Fires when evolution choice is picked: 0 = first choice [E], 1 = second choice [F]. */
+  onEvolveKey: ((choiceIndex: number) => void) | null = null
   onEnter: (() => void) | null = null
   /** Fires when RCS is toggled (R key). */
   onRcsToggle: ((on: boolean) => void) | null = null
@@ -75,7 +77,6 @@ export class InputManager {
       this.onEmoteToggle?.()
       return
     }
-
     if (e.code === 'KeyR' && !e.repeat) {
       this.toggleRcs()
       return
@@ -85,6 +86,8 @@ export class InputManager {
     if (e.repeat) return
     const m = /^Digit([1-8])$/.exec(e.code)
     if (m) this.onUpgradeKey?.(STAT_KEYS[Number(m[1]) - 1]!)
+    if (e.code === 'KeyE') this.onEvolveKey?.(0)
+    if (e.code === 'KeyF') this.onEvolveKey?.(1)
   }
 
   /** Snapshot the controls. The ship sits at screen centre, so aim = angle from centre to cursor. */

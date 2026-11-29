@@ -1,4 +1,4 @@
-import { KILL, LASER, SHIELD_REGEN_DELAY } from '../../../shared/constants.ts'
+import { KILL, SHIELD_REGEN_DELAY } from '../../../shared/constants.ts'
 import { forwardVec, segmentCircleT, wrap, wrapDelta } from '../../../shared/math.ts'
 import type { Asteroid, ServerPlayer } from '../entities.ts'
 import type { WorldState } from '../world.ts'
@@ -21,22 +21,25 @@ export function updateWeapons(w: WorldState, dt: number): void {
   for (const p of w.players.values()) {
     if (!p.alive) continue
     p.weaponCooldown = Math.max(0, p.weaponCooldown - dt)
-    if (!p.firing || p.weaponCooldown > 0 || p.energy < LASER.energyCost) continue
+    const gun = p.stats.weapon
+    if (!p.firing || p.weaponCooldown > 0 || p.energy < gun.energyCost) continue
 
     const dir = forwardVec(p.angle)
     w.projectiles.push({
       id: w.nextId(),
       ownerId: p.id,
-      x: wrap(p.x + dir.x * LASER.spawnOffset, world.width),
-      y: wrap(p.y + dir.y * LASER.spawnOffset, world.height),
+      classId: p.shipClass.id,
+      x: wrap(p.x + dir.x * gun.spawnOffset, world.width),
+      y: wrap(p.y + dir.y * gun.spawnOffset, world.height),
       vx: dir.x * p.stats.laserSpeed,
       vy: dir.y * p.stats.laserSpeed,
       angle: p.angle,
       damage: p.stats.laserDamage,
-      life: LASER.lifetime,
+      hitRadius: gun.boltRadius,
+      life: gun.lifetime,
     })
-    p.energy -= LASER.energyCost
-    p.weaponCooldown = LASER.cooldown
+    p.energy -= gun.energyCost
+    p.weaponCooldown = gun.cooldown
     p.invulnUntil = 0 // firing ends spawn protection
   }
 }
@@ -58,7 +61,7 @@ export function updateProjectiles(w: WorldState, dt: number): void {
     for (const a of w.asteroids.values()) {
       const cx = wrapDelta(pr.x, a.x, world.width)
       const cy = wrapDelta(pr.y, a.y, world.height)
-      const r = a.radius + LASER.hitRadius
+      const r = a.radius + pr.hitRadius
       if (cx * cx + cy * cy > (reach + r) ** 2) continue
       const t = segmentCircleT(cx, cy, mx, my, r)
       if (t >= 0 && t < bestT) {
@@ -72,7 +75,7 @@ export function updateProjectiles(w: WorldState, dt: number): void {
       if (!p.alive || p.id === pr.ownerId) continue
       const cx = wrapDelta(pr.x, p.x, world.width)
       const cy = wrapDelta(pr.y, p.y, world.height)
-      const r = p.shipClass.hitRadius + LASER.hitRadius
+      const r = p.shipClass.hitRadius + pr.hitRadius
       if (cx * cx + cy * cy > (reach + r) ** 2) continue
       const t = segmentCircleT(cx, cy, mx, my, r)
       if (t >= 0 && t < bestT) {
@@ -132,7 +135,7 @@ function destroyPlayer(w: WorldState, victim: ServerPlayer, killer: ServerPlayer
   victim.shield = 0
   victim.firing = false
   victim.inputQueue.length = 0
-  w.fx.push({ type: 'explosion', x: victim.x, y: victim.y, size: 2 })
+  w.fx.push({ type: 'explosion', x: victim.x, y: victim.y, size: victim.shipClass.hitRadius / 14 })
 
   // Dead ships drop part of their unspent Cores plus a bonus.
   const drop = Math.floor(victim.cores * KILL.dropFraction) + KILL.bonusCores

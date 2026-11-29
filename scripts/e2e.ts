@@ -284,6 +284,9 @@ async function main(): Promise<void> {
     check(destroyedSeen, 'asteroid destruction effect broadcast')
     check(ok && A.self!.cores > startCores, `Cores awarded by server (cores=${A.self!.cores})`)
 
+    // Let pickups in flight settle before checking balances
+    await sleep(400)
+
     // Everyone in range should have seen the same asteroid vanish; server count is replenished.
     check(server.room.world.asteroids.size >= 59, 'asteroid field maintained (respawn queue)')
 
