@@ -1,7 +1,7 @@
 import { nextUpgradeCost } from '../../shared/progression.ts'
 import type { WorldSize } from '../../shared/math.ts'
 import { MAX_STAT_LEVEL, STAT_DEFS, STAT_KEYS, type StatKey } from '../../shared/stats.ts'
-import type { DeathInfo, FeedMessage, LobbyState, RadarBlip, SelfSnapshot } from '../../shared/types.ts'
+import type { AsteroidRadarBlip, DeathInfo, FeedMessage, LobbyState, RadarBlip, SelfSnapshot } from '../../shared/types.ts'
 
 export interface HudState {
   self: SelfSnapshot | null
@@ -9,6 +9,7 @@ export interface HudState {
   ping: number
   connected: boolean
   radar: RadarBlip[]
+  asteroids: AsteroidRadarBlip[]
   pose: { x: number; y: number; angle: number } | null
   world: WorldSize
   death: DeathInfo | null
@@ -216,6 +217,17 @@ export class Hud {
     }
     const sx = MAP / s.world.width
     const sy = MAP / s.world.height
+    // Draw every asteroid in the world, not just nearby render/AOI asteroids.
+    // Clamp marker size so small asteroids remain visible at minimap scale.
+    c.fillStyle = 'rgba(166, 184, 205, 0.78)'
+    for (const a of s.asteroids) {
+      const x = a.x * sx
+      const y = a.y * sy
+      const r = Math.max(1.15, Math.min(3.2, a.radius * (sx + sy) * 0.22))
+      c.beginPath()
+      c.arc(x, y, r, 0, Math.PI * 2)
+      c.fill()
+    }
     c.fillStyle = '#ff5470'
     for (const b of s.radar) c.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4)
     if (s.pose) {

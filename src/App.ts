@@ -193,6 +193,7 @@ export class App {
       ping: this.net.ping,
       connected: this.net.status === 'connected',
       radar: this.game.radar,
+      asteroids: this.game.asteroidRadar,
       pose: pose ?? { ...this.game.lastPos, angle: 0 },
       world: this.game.world,
       death: this.death,

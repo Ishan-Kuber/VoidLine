@@ -123,6 +123,14 @@ export interface PickupSnapshot {
   value: number
 }
 
+/** Minimal asteroid position and size anywhere in the world (minimap). */
+export interface AsteroidRadarBlip {
+  id: number
+  x: number
+  y: number
+  radius: number
+}
+
 /** Minimal position of a player anywhere in the world (minimap). */
 export interface RadarBlip {
   id: string
@@ -154,6 +162,8 @@ export interface Snapshot {
   asteroids: AsteroidSnapshot[]
   pickups: PickupSnapshot[]
   radar: RadarBlip[]
+  /** All live asteroids, independent of area-of-interest rendering culling. */
+  asteroidRadar: AsteroidRadarBlip[]
   fx: FxEvent[]
   event: EventSnapshot | null
 }

@@ -30,7 +30,9 @@ export function buildSnapshot(w: WorldState, viewer: ServerPlayer): Snapshot {
   }
 
   const asteroids: Snapshot['asteroids'] = []
+  const asteroidRadar: Snapshot['asteroidRadar'] = []
   for (const a of w.asteroids.values()) {
+    asteroidRadar.push({ id: a.id, x: a.x, y: a.y, radius: a.radius })
     if (near(a.x, a.y)) {
       asteroids.push({
         id: a.id,
@@ -62,6 +64,7 @@ export function buildSnapshot(w: WorldState, viewer: ServerPlayer): Snapshot {
     asteroids,
     pickups,
     radar,
+    asteroidRadar,
     fx,
     event: w.event ? { ...w.event } : null,
   }

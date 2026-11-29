@@ -2,6 +2,7 @@ import { INTERP_DELAY_MS } from '../../shared/constants.ts'
 import type { WorldSize } from '../../shared/math.ts'
 import type {
   AsteroidSnapshot,
+  AsteroidRadarBlip,
   FxEvent,
   GameConfig,
   InitData,
@@ -42,6 +43,7 @@ export class GameClient {
   self: SelfSnapshot | null = null
   lobby: LobbyState | null = null
   radar: RadarBlip[] = []
+  asteroidRadar: AsteroidRadarBlip[] = []
   readonly effects = new Effects()
   readonly local = new LocalShip()
   /** Last known position (camera rests here while dead). */
@@ -75,6 +77,7 @@ export class GameClient {
     if (!this.config) return
     this.buffer.push(s, performance.now())
     this.radar = s.radar
+    this.asteroidRadar = s.asteroidRadar
     this.local.rocks = s.asteroids
     this.event = s.event
     for (const fx of s.fx) this.pendingFx.push({ time: s.time, fx })
