@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { pool } from "./pool.ts";
 
 export interface Player {
@@ -9,25 +10,29 @@ export interface Player {
   games_played: number;
 }
 
-export async function findPlayer(username: string) {
+export function hashGuestToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+export async function findPlayerByToken(token: string) {
   const result = await pool.query<Player>(
     `SELECT id, username, highest_score,
             total_kills, total_deaths, games_played
      FROM players
-     WHERE username = $1`,
-    [username],
+     WHERE guest_token_hash = $1`,
+    [hashGuestToken(token)],
   );
 
   return result.rows[0] ?? null;
 }
 
-export async function createPlayer(username: string) {
+export async function createGuestPlayer(username: string, token: string) {
   const result = await pool.query<Player>(
-    `INSERT INTO players (username)
-     VALUES ($1)
+    `INSERT INTO players (username, guest_token_hash)
+     VALUES ($1, $2)
      RETURNING id, username, highest_score,
                total_kills, total_deaths, games_played`,
-    [username],
+    [username, hashGuestToken(token)],
   );
 
   return result.rows[0];
